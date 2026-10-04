@@ -146,7 +146,12 @@ SECTION_NEEDS = {
 # exam.json 에서 그대로 옮기는 «긴 글» 칸. 여기 없는 것은 계산해서 만든다.
 PASSTHROUGH = ["brand", "cover", "overview", "chapter_desc", "study_plan_desc",
                "study_plan", "parent_note", "summary", "disclaimer", "grade_cut",
-               "next_action"]
+               "next_action",
+               # 게이트(gate_check.py §저신뢰 판독 확인됨)가 **report.json 에서**
+               # 이 칸을 찾는다. 여기 없으면 confidence:"low" 가 하나라도 있는 회차는
+               # exam.json 에 확인 기록을 아무리 적어도 영영 통과하지 못한다 —
+               # 게이트가 요구하는 칸을 빌더가 만들지 않던 자리다(2026-09-30 명지고1).
+               "low_confidence_reviewed"]
 
 ITEM_FIELDS = ("no", "type", "points", "difficulty", "source", "answer", "basis", "confidence")
 ITEM_OPTIONAL = ("answer_source", "note")
