@@ -1,17 +1,31 @@
-# 공감에듀 기출 분석 리포트 (gonggam-exam-report)
+# 공감에듀 기출 분석 리포트 ver2 (gonggam-exam-report-v2)
 
-> **ver2 (2026-12)** — 그림을 **보고 고른다.** 분석이 끝나면 이 시험의 숫자로 그린 견본판 한 장이 나오고,
-> 거기서 자리 일곱(난이도 · 유형 · 상위 난도 비중 · 유형×난이도 · 문항 순서별 난이도 · 출처 · 학습 계획)의
-> 그림 꼴과 색 여섯 벌 중 하나를 고르면 그대로 조판된다. 누적 막대 · 세로 막대 · 도넛 · 레이다 · 와플 ·
-> 진행 고리 · 진행 막대 · 히트맵 · 점 그림 · 선 그래프 · 띠 그림 · 트리맵 · 타임라인 · 스텝 카드가 새로 들어왔다.
-> 일곱을 전부 ver1 꼴로 고르면 예전 지면이 그대로 나온다.
+> **ver2 (2026-12)** — 그림을 **보고 고른다.** 분석이 끝나면 이 시험의 숫자로 그린 **고르기 화면**이 나온다.
+> 카드를 눌러 자리 열둘의 꼴과 색 여섯 벌 중 하나를 고르고 저장하면 그대로 조판된다.
+>
+> | 자리 | 꼴 |
+> |---|---|
+> | 표지 | 색 면 · 스위스 · 에디토리얼 |
+> | 시험 개요 | 숫자 카드 · 벤토 격자 / 평가 태그 |
+> | 난이도 | 숫자 상자 · 누적 막대 · 세로 막대 / 진행 고리 · 진행 막대 |
+> | 유형 | 가로 막대 · 도넛 · 레이다 · 와플 |
+> | 회차별 추이 | 스파크라인 · 선 그래프 — **이전 회차 둘 이상(누적 데이터)이 있어야 한다** |
+> | 유형 × 난이도 | 히트맵 · 점 그림 |
+> | 문항 순서별 난이도 | 선 그래프 · 띠 그림 |
+> | 킬러 문항 푸는 순서 | 카드 목록 · 스텝 인디케이터 |
+> | 출처 | 가로 막대 · 누적 막대 · 트리맵 |
+> | 학습 계획 | 표 · 타임라인 · 스텝 카드 · 도장판 |
 >
 > ```bash
-> python skills/gonggam-exam-report/scripts/pick_sheet.py report.json pick/    # 견본판.png
+> cd skills/gonggam-exam-report-v2
+> python scripts/pick_sheet.py report.json pick/            # 고르기 화면(견본판.html) + 견본판.png
+> python scripts/pick_apply.py exam.json design.json        # 화면에서 저장한 것을 적는다
+> python scripts/history_add.py exam.json 이전1.json 이전2.json   # 누적 데이터
 > ```
 >
+> 전부 맨 앞 꼴로 고르면 ver1 지면이 그대로 나온다.
 > ver1 은 [gonggam-exam-report](https://github.com/interpol97/gonggam-exam-report) 에 그대로 있다.
-> **둘을 같이 켜지 않는다** — 스킬 이름이 같아 겹친다. ver1 을 끄고 이것을 켠다.
+> 플러그인·스킬 이름이 전부 `-v2` 로 달라서(`gonggam-exam-report-v2` · `gonggam-exam-match-v2`) ver1 과 같이 깔아도 이름이 겹치지 않는다.
 
 학교 기출 시험지를 받아 **여섯 개 파일**을 낸다. 리포트 한 장으로 끝내지 않는다.
 
@@ -46,7 +60,7 @@
 
 ```
 gonggam-exam-report/
-└── skills/gonggam-exam-report/
+└── skills/gonggam-exam-report-v2/
     ├── SKILL.md                    ← Claude 가 읽는 지침
     ├── references/
     │   ├── subject-axes.md         ← 과목별 분석축 (영·수·국·과) 정본
@@ -68,7 +82,7 @@ gonggam-exam-report/
 ## 돌려보기
 
 ```bash
-cd skills/gonggam-exam-report
+cd skills/gonggam-exam-report-v2
 python scripts/render_report.py examples/report.sample.json out/
 python scripts/render_report.py examples/report.sample.json out/ --internal
 python scripts/render_pdf.py out/*배포본.html out/배포본.pdf

@@ -569,7 +569,8 @@ def check_layout_grammar(g, name, html, data, is_summary):
 CHART_ATTR = re.compile(r'data-chart="([a-z]+):([a-z]+)" data-n="(\d+)"')
 # 그림 자리 → 그 그림이 사는 섹션. 섹션이 꺼져 있으면 그림도 없는 것이 맞다
 CHART_SECTION = {"difficulty": "difficulty", "types": "type-chart", "cross": "difficulty",
-                 "gauge": "difficulty", "flow": "difficulty",
+                 "gauge": "difficulty", "flow": "difficulty", "trend": "type-chart",
+                 "overview": "overview", "tags": "overview", "steps": "killer", "cover": None,
                  "source": "chapter-ratio", "plan": "study-plan"}
 CHART_ON_SUMMARY = ("difficulty", "types")
 
@@ -595,8 +596,9 @@ def check_charts(g, name, html, data, is_summary):
     slots = CHART_ON_SUMMARY if is_summary else tuple(charts.SLOTS)
     # 요약본에는 레이다 칸이 따로 있다 — 유형을 레이다로 골라도 넓은 칸은 막대로 둔다
     expect = [s for s in slots if want[s] not in (charts.LEGACY[s], "none")
-              and (is_summary or CHART_SECTION[s] in sections)
-              and not (is_summary and s == "types" and want[s] == "radar")]
+              and (is_summary or CHART_SECTION[s] is None or CHART_SECTION[s] in sections)
+              and not (is_summary and s == "types" and want[s] == "radar")
+              and not (s == "steps" and not any((k or {}).get("steps_flow") for k in data.get("killer") or []))]
     have = {s: (v, int(n)) for s, v, n in found}
     missing = ["%s:%s" % (s, want[s]) for s in expect if have.get(s, ("", 0))[0] != want[s]]
     g.check(not missing, "%s · 고른 그림이 종이에" % name,
@@ -611,6 +613,11 @@ def check_charts(g, name, html, data, is_summary):
     rules = {
         ("types", "donut"): (lambda n: 2 <= n <= 5, "조각은 둘에서 다섯까지입니다"),
         ("types", "radar"): (lambda n: 3 <= n <= 8, "축은 셋에서 여덟까지입니다"),
+        ("overview", "bento"): (lambda n: n == len((data.get("overview") or {}).get("cards") or []), "칸 수가 overview.cards 줄 수와 다릅니다"),
+        ("tags", "chips"): (lambda n: 2 <= n <= 4, "태그는 둘에서 넷까지입니다"),
+        ("trend", "spark"): (lambda n: n == len(data.get("history") or []) + 1 >= 3, "회차 수가 history + 이번 회차와 다릅니다"),
+        ("trend", "line"): (lambda n: n == len(data.get("history") or []) + 1 >= 3, "회차 수가 history + 이번 회차와 다릅니다"),
+        ("plan", "stamps"): (lambda n: n == len(data.get("study_plan") or []), "칸 수가 study_plan 줄 수와 다릅니다"),
         ("types", "waffle"): (lambda n: n == 100, "칸은 꼭 100이어야 합니다"),
         ("gauge", "ring"): (lambda n: n == share, "상·중상 배점 비중은 %d%% 입니다" % share),
         ("gauge", "bar"): (lambda n: n == share, "상·중상 배점 비중은 %d%% 입니다" % share),

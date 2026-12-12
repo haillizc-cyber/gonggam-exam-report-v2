@@ -62,14 +62,67 @@ body{font-family:'ReportKR',sans-serif;color:#1B2420;width:%dpx}
 .ps-b{zoom:.62}
 .ps-row.th .ps-b{zoom:1}
 .ps-none{font-size:14px;color:#5C6862;padding:26px 0}
+.ps-c[data-slot],.ps-c[data-theme]{cursor:pointer}
+.ps-c.off{cursor:default;opacity:.6}
+.ps-c.on .ps-t b::after{content:" · 고름";font-weight:700;font-size:12px}
+.ps-b .cover{margin:0;min-height:0;padding:40px 34px}
+.ps-bar{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:30px;background:#1B2420;color:#fff;
+  border-radius:10px;padding:14px 18px;font-size:13px}
+.ps-bar code{display:block;font-family:Consolas,monospace;font-size:12px;color:#C9D3CD;margin-top:6px;word-break:break-all}
+.ps-btn{display:flex;gap:8px;flex:none}
+.ps-btn button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:9px 14px;background:#fff;color:#1B2420;cursor:pointer}
+.ps-live .ps-bar{position:sticky;bottom:12px}
 .ps-f{font-size:13px;color:#5C6862;margin-top:30px;line-height:1.7}
 .ps-f code{font-family:Consolas,monospace;color:#1B2420}
 """ % WIDTH
 
 
+SHEET_JS = r"""
+(function(){
+  var out=document.getElementById('ps-out'), cnt=document.getElementById('ps-n');
+  if(window.innerHeight<3000) document.body.classList.add('ps-live');
+  function state(){
+    var charts={}, theme=null;
+    document.querySelectorAll('.ps-c.on[data-slot]').forEach(function(c){charts[c.dataset.slot]=c.dataset.variant;});
+    var t=document.querySelector('.ps-c.on[data-theme]'); if(t) theme=t.dataset.theme;
+    return {charts:charts, theme:theme};
+  }
+  function show(){var s=state(); out.textContent=JSON.stringify(s); cnt.textContent='그림 '+Object.keys(s.charts).length+'자리 · 색 '+s.theme;}
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('.ps-c'); if(!c||c.classList.contains('off')) return;
+    if(c.dataset.slot){
+      document.querySelectorAll('.ps-c[data-slot="'+c.dataset.slot+'"]').forEach(function(x){x.classList.remove('on');});
+      c.classList.add('on');
+    } else if(c.dataset.theme){
+      document.querySelectorAll('.ps-c[data-theme]').forEach(function(x){x.classList.remove('on');});
+      c.classList.add('on');
+      c.getAttribute('style').split(';').forEach(function(d){
+        var i=d.indexOf(':'); if(i>0) document.documentElement.style.setProperty(d.slice(0,i).trim(), d.slice(i+1).trim());
+      });
+    } else return;
+    show();
+  });
+  document.getElementById('ps-copy').addEventListener('click',function(){
+    var b=this; navigator.clipboard.writeText(out.textContent).then(function(){b.textContent='복사됨';},function(){b.textContent='복사 실패 — 아래 글자를 직접 고르세요';});
+  });
+  document.getElementById('ps-save').addEventListener('click',function(){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(state(),null,2)],{type:'application/json'}));
+    a.download='design.json'; a.click();
+  });
+  show();
+})();
+"""
+
+
 def fragments(data):
-    """판형의 PICK 덩어리를 {자리: {꼴: 채운 HTML}} 로. 견본은 판형과 한 몸이다."""
+    """판형의 PICK 덩어리를 {자리: {꼴: 채운 HTML 또는 못 그린 까닭}} 로. 견본은 판형과 한 몸이다.
+
+    판형을 통째로 펼친 다음 자리·꼴마다 **첫 덩어리**를 쓴다 — 킬러 카드처럼 REPEAT 안에 든
+    PICK 도 그래야 채워진 채로 잡힌다. 섹션이 꺼져 있으면 그 자리 덩어리는 없다."""
     def sub(m):
+        if m.group(1) in R.KEEP_KEYS:
+            return m.group(0)
         try:
             return R.esc(R.as_text(R.lookup(data, m.group(1))))
         except KeyError:
@@ -77,18 +130,26 @@ def fragments(data):
 
     tpl = io.open(R.template_path(False), encoding="utf-8").read()
     body = R.apply_internal(tpl, False)
+    body, _ = R.apply_sections(body, list(data.get("sections") or []))
+    body = R.apply_repeats(body, data, strip_internal=True)
+    body = R.ROW_RE.sub(sub, body)
+    body = body.replace("{{COVER_LOGO_BLOCK}}", R.logo_block(data.get("brand") or {}))
     out = {}
     for m in R.PICK_RE.finditer(body):
         slot = m.group(1)
         for variant in m.group(2).split(","):
-            html = R.apply_repeats(m.group(3), data, strip_internal=True)
-            html = R.ROW_RE.sub(sub, html)
-            html = R.CHART_RE.sub(lambda c, v=variant: charts.draw(c.group(1), v, data, c.group(2)), html)
-            left = R.LEFT_RE.findall(html)
+            if variant in out.setdefault(slot, {}):
+                continue
+            try:
+                html = R.CHART_RE.sub(lambda c, v=variant: charts.draw(c.group(1), v, data, c.group(2)), m.group(3))
+            except charts.ChartError as e:
+                out[slot][variant] = ("", str(e))
+                continue
+            left = [x for x in R.LEFT_RE.findall(html) if x.strip("{}") not in R.KEEP_KEYS]
             if left:
                 raise SystemExit("견본 «%s:%s» 에 채워지지 않은 자리: %s"
                                  % (slot, variant, " ".join(sorted(set(left))[:6])))
-            out.setdefault(slot, {})[variant] = html
+            out[slot][variant] = (html, "")
     return tpl, out
 
 
@@ -128,32 +189,37 @@ def build(report_path, theme=None):
         parts.append('<div class="ps-q"><b>%s</b><span>%s</span></div><div class="ps-row">'
                      % (R.esc(charts.SLOT_NAMES[slot]), R.esc(charts.SLOT_ASK[slot])))
         for i, variant in enumerate(variants, 1):
-            inner = (frags.get(slot) or {}).get(variant)
-            if inner is None and variant != "none":
-                raise SystemExit("판형에 «%s:%s» 덩어리가 없습니다." % (slot, variant))
-            parts.append('<div class="ps-c%s"><div class="ps-t"><b>%d. %s</b>%s<code>%s</code></div>%s</div>' % (
-                " on" if picked[slot] == variant else "", i, R.esc(charts.VARIANT_NAMES[variant]),
-                "<em>지금</em>" if picked[slot] == variant else "", variant,
-                '<div class="ps-b">%s</div>' % inner if inner else '<div class="ps-none">이 그림을 넣지 않습니다.</div>'))
-            shown += 1
+            inner, why = (frags.get(slot) or {}).get(variant) or ("", "")
+            if variant == "none":
+                why = "이 그림을 넣지 않습니다."
+            elif not inner and not why:
+                why = "이 시험에는 이 자리가 없습니다 (섹션이 꺼져 있습니다)."
+            off = bool(why) and variant != "none"
+            parts.append('<div class="ps-c%s%s" data-slot="%s" data-variant="%s"><div class="ps-t"><b>%d. %s</b><code>%s</code></div>%s</div>' % (
+                " on" if picked[slot] == variant else "", " off" if off else "", slot, variant,
+                i, R.esc(charts.VARIANT_NAMES[variant]), variant,
+                '<div class="ps-b">%s</div>' % inner if inner else '<div class="ps-none">%s</div>' % R.esc(why)))
+            shown += 1 if inner else 0
         parts.append("</div>")
 
     themes = sorted(x[:-4] for x in os.listdir(R.THEMES) if x.endswith(".css"))
     parts.append('<div class="ps-q"><b>색</b><span>같은 그림을 색만 바꿨습니다.</span></div><div class="ps-row th">')
     swatch = charts.draw("types", "donut", data, "x") + charts.draw("difficulty", "stack", data, "x")
     for name in themes:
-        parts.append('<div class="ps-c%s" style="%s"><div class="ps-t"><b>%s</b>%s</div><div class="ps-b">%s</div></div>' % (
-            " on" if name == theme else "", theme_vars(name), name,
-            "<em>지금</em>" if name == theme else "", swatch))
+        parts.append('<div class="ps-c%s" data-theme="%s" style="%s"><div class="ps-t"><b>%s</b></div><div class="ps-b">%s</div></div>' % (
+            " on" if name == theme else "", name, theme_vars(name), name, swatch))
     parts.append("</div>")
-    parts.append('<p class="ps-f">고른 것은 exam.json 에 이렇게 적습니다 — <code>"design": {"charts": %s}</code> · '
-                 '<code>"brand": {"theme": "%s"}</code></p></div>'
-                 % (R.esc(json.dumps(picked, ensure_ascii=False)), theme))
+    parts.append('<div class="ps-bar"><div><b>고른 것</b> <span id="ps-n"></span><code id="ps-out">%s</code></div>'
+                 '<div class="ps-btn"><button type="button" id="ps-copy">복사</button>'
+                 '<button type="button" id="ps-save">design.json 저장</button></div></div>'
+                 '<p class="ps-f">카드를 누르면 고른 것이 바뀌고, 색을 누르면 이 화면 전체가 그 색으로 바뀝니다. '
+                 '「저장」으로 받은 design.json 을 Claude 에게 주거나 <code>python scripts/pick_apply.py exam.json design.json</code> 으로 적습니다.</p></div>'
+                 % R.esc(json.dumps({"charts": picked, "theme": theme}, ensure_ascii=False)))
 
     if shown == 0 or not themes:
         raise SystemExit("견본이 하나도 안 그려졌습니다 (그림 %d · 색 %d)." % (shown, len(themes)))
-    html = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>견본판</title>'
-            "<style>%s%s</style></head><body>%s</body></html>" % (css, SHEET_CSS, "".join(parts)))
+    html = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>견본판 · 고르기</title>'
+            "<style>%s%s</style></head><body>%s<script>%s</script></body></html>" % (css, SHEET_CSS, "".join(parts), SHEET_JS))
     return html, shown, len(themes)
 
 

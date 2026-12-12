@@ -15,25 +15,38 @@ DIFFS = ("상", "중상", "중", "중하", "하")
 
 # 자리 → 고를 수 있는 꼴. 맨 앞이 ver1 꼴(판형에 원래 있던 것)이다.
 SLOTS = {
+    "cover": ("classic", "swiss", "editorial"),
+    "overview": ("cards", "bento"),
+    "tags": ("none", "chips"),
     "difficulty": ("boxes", "stack", "columns"),
     "types": ("bars", "donut", "radar", "waffle"),
+    "trend": ("none", "spark", "line"),
     "gauge": ("none", "ring", "bar"),
     "cross": ("none", "heatmap", "dots"),
     "flow": ("none", "line", "strip"),
+    "steps": ("list", "indicator"),
     "source": ("bars", "stack", "treemap"),
-    "plan": ("table", "timeline", "steps"),
+    "plan": ("table", "timeline", "steps", "stamps"),
 }
-DEFAULTS = {"difficulty": "stack", "types": "donut", "gauge": "ring", "cross": "heatmap", "flow": "line",
+# trend 는 누적 데이터(history)가 있어야 그려서 기본은 끈다. gauge 는 누적 막대의 꺾쇠와 같은 말이라 끈다.
+DEFAULTS = {"cover": "swiss", "overview": "bento", "tags": "chips", "steps": "indicator", "trend": "none",
+            "difficulty": "stack", "types": "donut", "gauge": "none", "cross": "heatmap", "flow": "line",
             "source": "stack", "plan": "timeline"}
 LEGACY = {k: v[0] for k, v in SLOTS.items()}
-SLOT_NAMES = {"difficulty": "난이도", "types": "유형", "gauge": "상위 난도 비중", "flow": "문항 순서별 난이도",
+SLOT_NAMES = {"cover": "표지", "overview": "시험 개요", "tags": "평가 태그", "steps": "킬러 문항 푸는 순서",
+              "trend": "회차별 추이", "difficulty": "난이도", "types": "유형", "gauge": "상위 난도 비중", "flow": "문항 순서별 난이도",
               "cross": "유형 × 난이도",
               "source": "출처", "plan": "학습 계획"}
-SLOT_ASK = {"difficulty": "어려운 문제가 몇 점어치였나요?", "types": "어떤 유형에 점수가 몰렸나요?",
+SLOT_ASK = {"cover": "첫 장을 어떤 얼굴로 낼까요?", "overview": "숫자 넷을 어떻게 놓을까요?",
+            "tags": "이 시험을 낱말 몇 개로 말하면?", "steps": "푸는 순서를 어떻게 보일까요?",
+            "trend": "지난 회차와 견주면 어떻게 달라졌나요? (이전 회차 둘 이상 필요)",
+            "difficulty": "어려운 문제가 몇 점어치였나요?", "types": "어떤 유형에 점수가 몰렸나요?",
             "gauge": "어려운 문제가 전체의 몇 %였나요?", "flow": "어려운 문제가 시험지 어디에 놓였나요?",
             "cross": "어려운 문제는 어느 유형에 있었나요?", "source": "어디서 출제됐나요?",
             "plan": "이제 무엇을 하면 되나요?"}
-VARIANT_NAMES = {"boxes": "숫자 상자", "stack": "누적 막대", "columns": "세로 막대",
+VARIANT_NAMES = {"classic": "색 면 표지", "swiss": "스위스", "editorial": "에디토리얼", "cards": "숫자 카드",
+                 "bento": "벤토 격자", "chips": "태그", "list": "카드 목록", "indicator": "스텝 인디케이터",
+                 "spark": "스파크라인", "stamps": "도장판", "boxes": "숫자 상자", "stack": "누적 막대", "columns": "세로 막대",
                  "bars": "가로 막대", "donut": "도넛", "radar": "레이다", "waffle": "와플", "none": "넣지 않음",
                  "ring": "진행 고리", "bar": "진행 막대", "line": "선 그래프", "strip": "띠 그림",
                  "heatmap": "히트맵", "dots": "점 그림", "treemap": "트리맵",
@@ -365,10 +378,17 @@ def _plan(data, variant):
     cells = ""
     for i, p in enumerate(plan):
         head = '<i class="pn">%d</i>' % (i + 1) if variant == "steps" else ""
+        if variant == "stamps":
+            head = '<i class="pst">확인</i>'
+
         cells += ('<div class="pl-i">%s<small>%s</small><strong>%s</strong><p>%s</p></div>'
                   % (head, esc(p.get("week", "")), esc(p.get("focus", "")), esc(p.get("todo", ""))))
     return ('<div class="chart-plan pl-%s" data-chart="plan:%s" data-n="%d" style="--n:%d">%s</div>'
             % (variant, variant, len(plan), len(plan), cells))
+
+
+def plan_stamps(data, size):
+    return _plan(data, "stamps")
 
 
 def plan_timeline(data, size):
@@ -540,6 +560,133 @@ def flow_strip(data, size):
     return svg("flow", "strip", n, W, int(y + 8), o, "문항 순서별 난이도 띠 그림")
 
 
+# ------------------------------------------------------------------ 시험 개요 — 벤토 · 평가 태그
+def overview_bento(data, size):
+    """숫자 카드와 같은 칸(info-card)을 크기만 달리 놓는다 — 칸의 뜻과 게이트는 그대로다."""
+    cards = [c for c in ((data.get("overview") or {}).get("cards") or []) if isinstance(c, dict)]
+    if len(cards) < 3:
+        raise ChartError("벤토 격자는 overview.cards 가 셋 이상이어야 합니다 (지금 %d)" % len(cards))
+    o = ""
+    for c in cards:
+        o += ('<div class="info-card %s"><div class="value"><span class="num">%s</span><span class="unit">%s</span></div>'
+              '<div class="label">%s</div></div>'
+              % (esc(c.get("key", "")), esc(c.get("num", "")), esc(c.get("unit", "")), esc(c.get("label", ""))))
+    return '<div class="info-grid bento" data-chart="overview:bento" data-n="%d">%s</div>' % (len(cards), o)
+
+
+def tag_rows(data):
+    """이 시험을 말하는 낱말 — 전부 문항에서 센 «사실» 이다. 평가하는 말은 여기서 짓지 않는다."""
+    out = []
+    types = type_rows(data)
+    if types:
+        out.append("%s %s점 · 최다 유형" % (types[0][0], num(types[0][2])))
+    rows = diff_rows(data)
+    total = sum(p for _, _, p in rows)
+    if total > 0:
+        out.append("상·중상 %d%%" % int(round(100.0 * (rows[0][2] + rows[1][2]) / total)))
+    src = sorted(source_rows(data), key=lambda r: -r[2])
+    if src:
+        out.append("%s %s점 · 최다 출처" % (src[0][0], num(src[0][2])))
+    items = [it for it in data.get("items") or [] if float(it.get("points") or 0) > 0]
+    if items:
+        top = max(items, key=lambda it: float(it.get("points") or 0))
+        out.append("최고 배점 %s점 · %s번" % (num(top.get("points")), top.get("no")))
+    return out
+
+
+def tags_chips(data, size):
+    rows = tag_rows(data)
+    if len(rows) < 2:
+        raise ChartError("평가 태그를 지을 문항이 모자랍니다")
+    return ('<div class="rtags" data-chart="tags:chips" data-n="%d">%s</div>'
+            % (len(rows), "".join("<span>%s</span>" % esc(r) for r in rows)))
+
+
+# ------------------------------------------------------------------ 회차별 추이 (누적 데이터)
+HISTORY_HELP = ("회차별 추이는 누적 데이터가 있어야 그립니다 — exam.json 에 이전 회차가 둘 이상 든 history 가 필요합니다. "
+                "python scripts/history_add.py exam.json <이전 회차 report.json> <그 다음 회차 report.json> 로 채웁니다 (옛 것부터)")
+
+
+def history_row(report):
+    """report.json 한 벌 → 누적 한 줄. 이전 회차도 이번 회차도 같은 함수로 센다."""
+    meta = report.get("meta") or {}
+    rows = diff_rows(report)
+    total = sum(p for _, _, p in rows)
+    if total <= 0:
+        raise ChartError("누적 한 줄을 지을 문항이 없습니다: %s" % (meta.get("term") or "?"))
+    return {"label": str(meta.get("term") or ""), "total": total, "upper": rows[0][2] + rows[1][2],
+            "types": {n: p for n, _, p in type_rows(report)}}
+
+
+def history_rows(data):
+    hist = data.get("history")
+    if not isinstance(hist, list) or len(hist) < 2:
+        raise ChartError(HISTORY_HELP + " (지금 %d회차)" % (len(hist) if isinstance(hist, list) else 0))
+    out = []
+    for i, h in enumerate(hist):
+        ok = (isinstance(h, dict) and h.get("label") and isinstance(h.get("types"), dict)
+              and float(h.get("total") or 0) > 0 and "upper" in h)
+        if not ok:
+            raise ChartError("history %d번째 줄이 규격과 다릅니다 (label · total · upper · types) — %s" % (i + 1, HISTORY_HELP))
+        out.append({"label": str(h["label"]), "total": float(h["total"]), "upper": float(h["upper"]),
+                    "types": {str(k): float(v or 0) for k, v in h["types"].items()}})
+    return out + [history_row(data)]
+
+
+def short(label, room, size):
+    s = str(label)
+    while len(s) > 2 and width_of(s, size) > room:
+        s = s[:-1]
+    return s if s == str(label) else s.rstrip() + "…"
+
+
+def trend_spark(data, size):
+    rounds = history_rows(data)
+    names = [n for n, _ in sorted(rounds[-1]["types"].items(), key=lambda kv: -kv[1])[:5]]
+    W, fs, rh, top = 720, 13, 34, 26
+    # 선 구간은 전폭의 40% 를 넘기지 않는다 — 넘으면 평평한 줄 여럿이 표의 가로줄로 읽힌다 (gate_check._row_runs)
+    x0, x1 = 170.0, 440.0
+    peak = max(max(r["types"].get(n, 0) for n in names) for r in rounds) or 1.0
+    step = (x1 - x0) / float(len(rounds) - 1)
+    o = text(x0, 14, short(rounds[0]["label"], 170, fs - 2), fs - 2, 400, "cm", "start")
+    o += text(x1, 14, short(rounds[-1]["label"], 170, fs - 2) + " (이번)", fs - 2, 700, "cd", "end")
+    for i, n in enumerate(names):
+        y = top + i * rh
+        vals = [r["types"].get(n, 0) for r in rounds]
+        pts = [(x0 + step * k, y + rh - 8 - (rh - 14) * v / peak) for k, v in enumerate(vals)]
+        o += text(0, y + rh / 2 + fs * 0.36, n, fs + 1, 700, "cd", "start")
+        o += '<polyline points="%s" class="cs2" fill="none" stroke-width="2.2" stroke-linejoin="round"/>' % " ".join("%.1f,%.1f" % p for p in pts)
+        o += '<circle cx="%.1f" cy="%.1f" r="4.5" class="cf1"/>' % pts[-1]
+        d = vals[-1] - vals[-2]
+        o += text(x1 + 22, y + rh / 2 + fs * 0.36, "%s점" % num(vals[-1]), fs + 2, 900, "cd", "start")
+        o += text(W, y + rh / 2 + fs * 0.36, "직전 회차와 같음" if d == 0 else "직전보다 %s%s점" % ("+" if d > 0 else "-", num(abs(d))),
+                  fs - 1, 700 if d else 400, "ca" if d else "cm", "end")
+    return svg("trend", "spark", len(rounds), W, top + len(names) * rh + 4, o, "유형별 배점 회차 추이 스파크라인")
+
+
+def trend_line(data, size):
+    rounds = history_rows(data)
+    W, H, fs, left = 720, 190, 12, 40
+    n = len(rounds)
+    step = (W - left - 60) / float(n - 1)
+    base, room = H - fs * 2 - 12, H - fs * 2 - 12 - 34
+    o = ""
+    for k in (0, 50, 100):
+        y = base - room * k / 100.0
+        o += '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="cg"/>' % (left, y, W, y)
+        o += text(left - 8, y + fs * 0.36, "%d%%" % k, fs - 1, 400, "cm", "end")
+    pct = [int(round(100.0 * r["upper"] / r["total"])) for r in rounds]
+    pts = [(left + 30 + step * i, base - room * p / 100.0) for i, p in enumerate(pct)]
+    o += '<polyline points="%s" class="cs1" fill="none" stroke-width="2.5" stroke-linejoin="round"/>' % " ".join("%.1f,%.1f" % p for p in pts)
+    for i, ((x, y), r) in enumerate(zip(pts, rounds)):
+        last = i == n - 1
+        o += '<circle cx="%.1f" cy="%.1f" r="%.1f" class="%s"/>' % (x, y, 6 if last else 4.5, "cf1" if last else "cf3")
+        o += text(x, y - 12, "%d%%" % pct[i], fs + (3 if last else 1), 900 if last else 700)
+        o += text(x, base + fs + 8, short(r["label"], step - 8, fs - 1), fs - 1, 700 if last else 400, "cd" if last else "cm")
+    o += text(left, H - 2, "상·중상 문항이 전체 배점에서 차지한 비중 · 맨 오른쪽이 이번 회차", fs - 1, 400, "cm", "start")
+    return svg("trend", "line", n, W, H, o, "상위 난도 비중 회차 추이")
+
+
 DRAW = {
     ("difficulty", "stack"): difficulty_stack, ("difficulty", "columns"): difficulty_columns,
     ("types", "donut"): types_donut, ("types", "radar"): types_radar, ("types", "waffle"): types_waffle,
@@ -547,7 +694,9 @@ DRAW = {
     ("flow", "line"): flow_line, ("flow", "strip"): flow_strip,
     ("cross", "heatmap"): cross_heatmap, ("cross", "dots"): cross_dots,
     ("source", "stack"): source_stack, ("source", "treemap"): source_treemap,
-    ("plan", "timeline"): plan_timeline, ("plan", "steps"): plan_steps,
+    ("plan", "timeline"): plan_timeline, ("plan", "steps"): plan_steps, ("plan", "stamps"): plan_stamps,
+    ("overview", "bento"): overview_bento, ("tags", "chips"): tags_chips,
+    ("trend", "spark"): trend_spark, ("trend", "line"): trend_line,
 }
 
 
@@ -593,6 +742,47 @@ svg.chart text{font-family:inherit}
 .pl-timeline{padding-top:26px}
 .pl-timeline::before{content:"";position:absolute;left:8px;right:0;top:6px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--primary) 32%,#fff)}
 .pl-timeline .pl-i::before{content:"";position:absolute;left:0;top:-26px;width:17px;height:17px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px #fff}
+.info-grid.bento{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(78px,auto)}
+.info-grid.bento .info-card{display:flex;flex-direction:column;justify-content:center}
+.info-grid.bento .info-card:first-child{grid-column:span 2;grid-row:span 2;text-align:left;padding:20px 22px;background:var(--primary)}
+.info-grid.bento .info-card:first-child .value{justify-content:flex-start;color:#fff}
+.info-grid.bento .info-card:first-child .value .num{font-size:92px;color:#fff}
+.info-grid.bento .info-card:first-child .value .unit{font-size:22px;color:#fff}
+.info-grid.bento .info-card:first-child .label{color:#fff;font-size:14px}
+.info-grid.bento .info-card:nth-child(4):last-child{grid-column:span 2}
+.rtags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.rtags span{border:1.5px solid var(--ink);border-radius:6px;padding:4px 11px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.rtags span:first-child{background:var(--ink);color:#fff}
+.cover.swiss{background:#fff;color:var(--ink);text-align:left;border-radius:0;border-top:16px solid var(--primary);
+  align-items:flex-start;justify-content:flex-end}
+.cover.swiss h1{word-break:keep-all;font-size:62px;font-weight:900;letter-spacing:-.045em;line-height:1.06}
+.cover.swiss h1 .highlight{color:var(--primary)}
+.cover.swiss .subtitle{opacity:1;color:var(--ink);font-weight:700;margin-top:26px;padding-top:14px;border-top:2px solid var(--ink);align-self:stretch}
+.cover.swiss .tags{justify-content:flex-start;margin-top:14px}
+.cover.swiss .tag{border:0;border-radius:0;padding:0 14px 0 0;color:var(--muted)}
+.cover.swiss .cover-brand-text{color:var(--primary)}
+.cover.editorial{background:var(--paper);color:var(--ink);border-radius:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.cover.editorial h1{word-break:keep-all;font-size:46px;font-weight:400;letter-spacing:-.02em;line-height:1.3}
+.cover.editorial h1 .highlight{color:var(--ink);font-weight:900}
+.cover.editorial .subtitle{opacity:1;color:var(--muted);margin-top:22px;padding-top:16px;border-top:1px solid var(--ink);min-width:46%}
+.cover.editorial .tag{border:0;border-radius:0;padding:0 8px;color:var(--muted)}
+.cover.editorial .cover-brand-text{color:var(--ink);letter-spacing:.3em;font-size:13px}
+.steps.flow[data-chart]{display:grid !important;grid-template-columns:none !important;grid-auto-flow:column;grid-auto-columns:1fr;gap:0 !important;margin-top:8px}
+.steps.flow[data-chart]>li{background:none !important;border:0 !important;border-radius:0 !important;display:block !important;
+  padding:34px 14px 0 0 !important;margin:0 !important}
+.steps.flow[data-chart]>li::before{left:0 !important;top:0 !important;width:24px !important;height:24px !important;border-radius:50% !important;font-size:12px !important;z-index:1}
+.steps.flow[data-chart]>li::after{content:"";position:absolute;left:28px;right:4px;top:10px;height:5px;border-radius:3px;
+  background:color-mix(in srgb,var(--primary) 32%,#fff)}
+.steps.flow[data-chart]>li:last-child::after{display:none}
+.steps.flow[data-chart]>li.em::before{background:var(--accent);box-shadow:0 0 0 3px var(--accent-pale)}
+.steps.flow[data-chart]>li .concl{margin-top:5px !important;padding-top:0 !important;border-top:0 !important}
+.steps.flow[data-chart]:has(> li:nth-child(5)){grid-auto-flow:row;grid-auto-columns:auto}
+.steps.flow[data-chart]:has(> li:nth-child(5))>li{padding:0 0 12px 36px !important}
+.steps.flow[data-chart]:has(> li:nth-child(5))>li::after{left:10px;right:auto;top:26px;bottom:2px;width:5px;height:auto}
+.pl-stamps{gap:8px}
+.pl-stamps .pl-i{border:1px solid var(--line);border-radius:10px;padding:10px 11px 11px;padding-right:11px}
+.pl-stamps .pst{float:right;width:46px;height:46px;margin:0 0 4px 8px;border:2px dashed color-mix(in srgb,var(--primary) 54%,#fff);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:var(--muted)}
 .pl-steps{gap:8px}
 .pl-steps .pl-i{border:1px solid var(--line);border-radius:10px;padding:10px 11px 11px}
 .pl-steps .pl-i:first-child{border:2px solid var(--primary)}

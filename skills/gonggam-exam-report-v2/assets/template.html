@@ -400,6 +400,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
 <div class="container">
 
 <!-- ═══════════════ 표지 (항상) ═══════════════ -->
+<!-- PICK:cover=classic -->
 <div class="cover">
   <!-- 로고가 있으면 이미지, 없으면 학원명 텍스트. 둘 다 찍지 않는다 -->
   {{COVER_LOGO_BLOCK}}
@@ -407,6 +408,23 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
   <div class="subtitle">{{meta.term}} · {{meta.subject}}</div>
   <div class="tags"><!-- REPEAT:cover.tags --><span class="tag">{{value}}</span><!-- /REPEAT:cover.tags --></div>
 </div>
+<!-- /PICK:cover -->
+<!-- PICK:cover=swiss -->
+<div class="cover swiss" data-chart="cover:swiss" data-n="1">
+  {{COVER_LOGO_BLOCK}}
+  <h1>{{meta.school}}<br><span class="highlight">{{cover.subtitle}}</span></h1>
+  <div class="subtitle">{{meta.term}} · {{meta.subject}}</div>
+  <div class="tags"><!-- REPEAT:cover.tags --><span class="tag">{{value}}</span><!-- /REPEAT:cover.tags --></div>
+</div>
+<!-- /PICK:cover -->
+<!-- PICK:cover=editorial -->
+<div class="cover editorial" data-chart="cover:editorial" data-n="1">
+  {{COVER_LOGO_BLOCK}}
+  <h1>{{meta.school}}<br><span class="highlight">{{cover.subtitle}}</span></h1>
+  <div class="subtitle">{{meta.term}} · {{meta.subject}}</div>
+  <div class="tags"><!-- REPEAT:cover.tags --><span class="tag">{{value}}</span><!-- /REPEAT:cover.tags --></div>
+</div>
+<!-- /PICK:cover -->
 
 <!-- ═══════════ §1 머리띠 — 2쪽부터 «누구 것인가» 를 지고 간다 ═══════════
      표지(.cover)는 학부모가 받는 첫인상이라 그대로 두고, 그 다음 장 맨 위에 띠를 얹는다.
@@ -431,6 +449,13 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="page-mark">{{PAGE_NUM}} / {{TOTAL_PAGES}} 페이지</div>
   </div>
   <p class="section-desc">{{overview.desc}}</p>
+  <!-- PICK:overview=bento -->
+  {{CHART.overview.l}}
+  <!-- /PICK:overview -->
+  <!-- PICK:tags=chips -->
+  {{CHART.tags.l}}
+  <!-- /PICK:tags -->
+  <!-- PICK:overview=cards -->
   <div class="info-grid">
     <!-- REPEAT:overview.cards -->
     <!-- §3 값이 먼저, 라벨이 아래. 값과 단위를 가르려면 이 줄을
@@ -441,6 +466,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="info-card {{key}}"><div class="value"><span class="num">{{num}}</span><span class="unit">{{unit}}</span></div><div class="label">{{label}}</div></div>
     <!-- /REPEAT:overview.cards -->
   </div>
+  <!-- /PICK:overview -->
   <div class="sub-title">출제 범위</div>
   <p class="section-desc">{{meta.scope}}</p>
   <div class="callout">{{overview.highlight}}</div>
@@ -497,6 +523,10 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
   <div class="chart-wrap">{{CHART.types.l}}</div>
   <!-- /PICK:types -->
   <p class="bar-note">{{types_note}}</p>
+  <!-- PICK:trend=spark,line -->
+  <div class="sub-title">회차별 추이</div>
+  <div class="chart-wrap">{{CHART.trend.l}}</div>
+  <!-- /PICK:trend -->
 </div>
 <!-- /SECTION:type-chart -->
 
@@ -627,7 +657,12 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
          셋 중 «실제로 갈린 칸» 은 MD 에서 ★ 로 찍고, 빌더가 em 으로 넘긴다.
          «→» 뒤는 결론 칸(.concl)으로 갈라진다 — layout-grammar.md §5. -->
     <div class="block"><div class="bt">푸는 순서</div>
+      <!-- PICK:steps=list -->
       <ol class="steps flow"><!-- REPEAT:steps_flow --><li class="{{em}}">{{text}}<s class="concl">{{conclusion}}</s></li><!-- /REPEAT:steps_flow --></ol>
+      <!-- /PICK:steps -->
+      <!-- PICK:steps=indicator -->
+      <ol class="steps flow" data-chart="steps:indicator" data-n="1"><!-- REPEAT:steps_flow --><li class="{{em}}">{{text}}<s class="concl">{{conclusion}}</s></li><!-- /REPEAT:steps_flow --></ol>
+      <!-- /PICK:steps -->
     </div>
     <div class="chips"><!-- REPEAT:concepts --><span class="chip">{{value}}</span><!-- /REPEAT:concepts --></div>
   </div>
@@ -696,7 +731,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     </tbody>
   </table>
   <!-- /PICK:plan -->
-  <!-- PICK:plan=timeline,steps -->
+  <!-- PICK:plan=timeline,steps,stamps -->
   {{CHART.plan.l}}
   <!-- /PICK:plan -->
 </div>

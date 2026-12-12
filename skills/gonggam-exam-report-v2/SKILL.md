@@ -1,5 +1,5 @@
 ---
-name: gonggam-exam-report
+name: gonggam-exam-report-v2
 description: 학교 기출 시험지(PDF·사진·스캔)를 받아 ① 문제·정답·해설 MD ② 유형별·출제별·난이도별 분석 MD 3종 ③ 학원 브랜딩 A4 분석 리포트(HTML+PDF)를 만든다. 영어·수학·국어·과학 전과목. "기출 분석 리포트", "시험지 분석해줘", "이 시험지 사진 찍었는데 분석", "중간고사 분석 자료", "학부모용 시험 분석", "출제 경향 뽑아줘", "기출 정리해서 DB로" 같은 요청이면 명시적으로 스킬을 말하지 않아도 적용한다. 문항을 **새로 출제**하는 것은 이 스킬이 아니다 — 출제는 gonggam-material-studio 계열, 판정 논리는 gonggam-solving-logic 이 맡고 이 스킬은 «이미 나온 시험지를 읽고 해부하는» 층이다.
 ---
 
@@ -125,42 +125,69 @@ Stage 5  게이트 + 학원 광고 검수  → 통과해야 전달
 ### 그림도 보여 주고 고르게 한다 (ver2)
 
 색과 같은 자리에서 **그림 꼴**도 고른다. 말로 「도넛으로 할까요」 묻지 않는다 —
-**이 시험의 숫자로 그린 견본판**을 먼저 보여 주고 번호로 받는다.
+**이 시험의 숫자로 그린 고르기 화면**을 먼저 열어 주고 거기서 고르게 한다.
 
 ```bash
-python scripts/pick_sheet.py <작업>/report.json <작업>/pick      # → 견본판.png (3초쯤)
+python scripts/pick_sheet.py <작업>/report.json <작업>/pick      # → 견본판.html (고르기 화면) · 견본판.png
 ```
 
-순서는 **견본판 → 그림 고르기 → 색 고르기 → 보고서**다.
+순서는 **고르기 화면 → 그림 고르기 → 색 고르기 → 보고서**다.
 
-1. 분석이 끝나 `report.json` 이 서면 견본판을 찍어 **그림 파일을 열어 보여 준다**
-2. 자리 일곱을 번호로 받는다 — 「난이도 2 · 유형 3 · 상위 난도 2 · 유형×난이도 2 · 문항 순서 2 · 출처 3 · 학습 계획 2」
-3. 색은 견본판 맨 아래 여섯 벌에서 받는다(우리 학원 색이면 위 Q3)
-4. `exam.json` 에 적고 다시 짓는다
+1. 분석이 끝나 `report.json` 이 서면 고르기 화면을 짓고 **`견본판.html` 을 브라우저로 열어 준다**
+   (화면을 못 여는 자리면 `견본판.png` 를 보여 주고 번호로 받는다)
+2. 원장님이 카드를 눌러 자리마다 하나씩 고른다. 색 카드를 누르면 화면 전체가 그 색으로 바뀐다
+3. 「design.json 저장」으로 받은 파일을 적는다 — 번호로 말해 주면 내가 `exam.json` 에 직접 적는다
+
+```bash
+python scripts/pick_apply.py <작업>/exam.json design.json        # → "pick apply ok"
+```
+
+4. `report_build.py` 부터 다시 짓는다
+
+`exam.json` 에 서는 모양 —
 
 ```json
-"design": {"charts": {"difficulty": "stack", "types": "radar", "gauge": "ring", "cross": "heatmap",
-                      "flow": "line", "source": "treemap", "plan": "timeline"}},
+"design": {"charts": {"cover": "swiss", "overview": "bento", "types": "radar", "plan": "stamps"}},
 "brand":  {"theme": "gonggam"}
 ```
 
 | 자리 | 답하는 물음 | 고를 수 있는 꼴 (맨 앞 = ver1 꼴) |
 |---|---|---|
+| `cover` | 첫 장을 어떤 얼굴로 | `classic` · **`swiss`** · `editorial` |
+| `overview` | 숫자 넷을 어떻게 놓나 | `cards` · **`bento`** |
+| `tags` | 이 시험을 낱말 몇 개로 | `none` · **`chips`** |
 | `difficulty` | 어려운 문제가 몇 점어치였나 | `boxes` · **`stack`** · `columns` |
 | `types` | 어떤 유형에 점수가 몰렸나 | `bars` · **`donut`** · `radar` · `waffle` |
-| `gauge` | 어려운 문제가 전체의 몇 %였나 | `none` · **`ring`** · `bar` |
+| `trend` | 지난 회차와 견주면 (누적 데이터 필요) | **`none`** · `spark` · `line` |
+| `gauge` | 어려운 문제가 전체의 몇 %였나 | **`none`** · `ring` · `bar` |
 | `cross` | 어려운 문제는 어느 유형에 있었나 | `none` · **`heatmap`** · `dots` |
 | `flow` | 어려운 문제가 시험지 어디에 놓였나 | `none` · **`line`** · `strip` |
+| `steps` | 킬러 문항 푸는 순서를 어떻게 | `list` · **`indicator`** |
 | `source` | 어디서 출제됐나 | `bars` · **`stack`** · `treemap` |
-| `plan` | 이제 무엇을 하면 되나 | `table` · **`timeline`** · `steps` |
+| `plan` | 이제 무엇을 하면 되나 | `table` · **`timeline`** · `steps` · `stamps` |
 
-굵은 것이 **안 적었을 때의 값**이다. 일곱을 전부 맨 앞 꼴로 적으면 ver1 지면이 그대로 나온다.
+굵은 것이 **안 적었을 때의 값**이다. 전부 맨 앞 꼴로 적으면 ver1 지면이 그대로 나온다.
 꼴의 정본은 `scripts/charts.py` 의 `SLOTS` 하나다 — 이 표가 어긋나면 코드가 맞다.
-요약본(A4 한 장)에는 `difficulty` 와 `types` 만 실린다. 나머지 다섯은 상세본 것이다.
+요약본(A4 한 장)에는 `difficulty` 와 `types` 만 실린다. 나머지는 상세본 것이다.
 요약본에는 레이다 칸이 원래 따로 있어서, `types` 를 `radar` 로 골라도 요약본의 넓은 칸은 막대로 둔다.
 
+#### 누적 데이터를 먼저 묻는다 — 회차별 추이(`trend`)
+
+스파크라인과 추이 선은 **한 회차로는 못 그린다.** 문진에서 한 번 묻는다 —
+「이 학교 이전 회차 리포트(report.json)가 둘 이상 있나요?」
+
+- **있으면** 옛 것부터 넘겨 `exam.json` 의 `history` 를 채운다. 이번 회차는 적지 않는다(그림이 직접 센다)
+
+```bash
+python scripts/history_add.py <작업>/exam.json <이전 회차>/report.json <그 다음 회차>/report.json
+```
+
+- **없으면** `trend` 는 `none` 으로 둔다. 숫자를 지어서 채우지 않는다. 이번 회차의 `report.json` 을
+  학교 폴더에 남겨 두면 다음 회차부터 추이가 선다 — 그래서 **회차마다 report.json 을 버리지 않는다**
+- `trend` 를 골랐는데 `history` 가 둘 미만이면 렌더러가 막고 위 명령을 알려 준다
+
 **답을 못 받았으면 기본값으로 가고 「그림은 기본 꼴로 갔습니다」를 보고에 적는다.**
-견본판은 고르는 데만 쓴다 — 쪽수를 재지 않으니 이것으로 「확인했다」고 말하지 않는다.
+고르기 화면은 고르는 데만 쓴다 — 쪽수를 재지 않으니 이것으로 「확인했다」고 말하지 않는다.
 
 ### 묻지 않는 것
 

@@ -18,7 +18,7 @@ cd C:/dev/apps/gonggam-claude-plugins && git pull
 
 ```
 /plugin marketplace add interpol97/gonggam-claude-plugins
-/plugin install gonggam-exam-report@gonggam-edutech
+/plugin install gonggam-exam-report-v2@gonggam-edutech
 ```
 
 이미 깔려 있으면 `/plugin marketplace update` 로 최신을 당긴다.
@@ -39,7 +39,7 @@ cd C:/dev/apps/gonggam-claude-plugins && git pull
 plugins/gonggam-exam-report/
 ├─ HANDOFF.md                  ← 지금 읽는 문서
 ├─ .claude-plugin/plugin.json
-└─ skills/gonggam-exam-report/
+└─ skills/gonggam-exam-report-v2/
    ├─ SKILL.md                 ★ 본체. 일하는 순서가 여기 있다
    ├─ references/              ★ 규격 정본. 코드보다 이쪽이 먼저다
    │   ├─ layout-grammar.md      지면 문법 11개 절 — 무엇을 어디에 놓는가
@@ -80,7 +80,7 @@ plugins/gonggam-exam-report/
 ## 2. 한 벌 돌리기
 
 ```bash
-SK=plugins/gonggam-exam-report/skills/gonggam-exam-report
+SK=plugins/gonggam-exam-report/skills/gonggam-exam-report-v2
 
 python $SK/scripts/report_build.py  exam.json md report.json  --detail
 python $SK/scripts/report_build.py  exam.json md summary.json --summary
@@ -203,8 +203,8 @@ python -c "import sys; sys.path.insert(0,'scripts'); import outname; print(outna
 
 `filename_check.vendored.py` 가 나오면 맞다. 원본 자리에서는 `filename_check.py`(정본)가 나와야 한다.
 
-배포 저장소: `interpol97/gonggam-exam-report` (공개).
-받는 쪽은 `/plugin marketplace add interpol97/gonggam-exam-report` 한 줄이면 된다.
+배포 저장소: `interpol97/gonggam-exam-report-v2` (공개). ver1 은 `interpol97/gonggam-exam-report`.
+받는 쪽은 `/plugin marketplace add interpol97/gonggam-exam-report-v2` 한 줄이면 된다.
 
 ---
 

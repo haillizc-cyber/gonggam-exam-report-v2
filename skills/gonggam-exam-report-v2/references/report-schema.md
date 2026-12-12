@@ -72,24 +72,44 @@ issues · grade-cut · study-plan · parent-note · summary
 ## design — 그림 고르기 (ver2)
 
 ```json
-{"charts": {"difficulty": "stack", "types": "donut", "gauge": "ring", "cross": "heatmap", "flow": "line", "source": "stack", "plan": "timeline"}}
+{"charts": {"cover": "swiss", "overview": "bento", "tags": "chips", "difficulty": "stack", "types": "donut",
+            "trend": "none", "gauge": "none", "cross": "heatmap", "flow": "line", "steps": "indicator",
+            "source": "stack", "plan": "timeline"}}
 ```
 
 `exam.json` 에 적으면 빌더가 그대로 옮긴다. **없어도 된다** — 없으면 위 값(기본)으로 간다.
 자리와 꼴의 정본은 `scripts/charts.py` `SLOTS`. 모르는 자리·꼴은 렌더러가 막는다.
+고르기 화면이 내려 준 `design.json` 은 `scripts/pick_apply.py` 가 여기에 적는다.
 
 | 자리 | 꼴 | 무엇으로 그리나 |
 |---|---|---|
+| `cover` | `classic` `swiss` `editorial` | 표지 칸은 같고 꼴만 다르다 (`meta` · `cover`) |
+| `overview` | `cards` `bento` | `overview.cards` — 벤토는 첫 칸을 크게 놓는다 |
+| `tags` | `none` `chips` | 문항에서 센 사실 넷(최다 유형 · 상·중상 % · 최다 출처 · 최고 배점). 평가하는 말은 짓지 않는다 |
 | `difficulty` | `boxes` `stack` `columns` | `items[].difficulty` · `points` |
 | `types` | `bars` `donut` `radar` `waffle` | `items[].type` · `points` (도넛·와플은 상위 넷 + 「그 밖」, 레이다는 유형 셋 이상 · 여덟까지) |
+| `trend` | `none` `spark` `line` | **`history`** + 이번 회차 `items` |
 | `gauge` | `none` `ring` `bar` | 상·중상 배점 ÷ 전체 배점 |
 | `cross` | `none` `heatmap` `dots` | `items[].type` × `difficulty` 문항 수 |
 | `flow` | `none` `line` `strip` | `items[]` 를 적힌 순서대로 — 번호 · 난이도 · 배점 |
+| `steps` | `list` `indicator` | `killer[].steps_flow` |
 | `source` | `bars` `stack` `treemap` | `chapters[]` |
-| `plan` | `table` `timeline` `steps` | `study_plan[]` |
+| `plan` | `table` `timeline` `steps` `stamps` | `study_plan[]` — 도장판은 주차마다 확인 도장 자리를 둔다 |
 
 그림의 **숫자는 전부 `items` 에서 다시 센다.** 따로 적어 넣는 칸이 없으니 표와 그림이 갈라질 수 없다.
 그림에는 `data-chart="자리:꼴" data-n="센 수"` 가 찍히고 게이트가 그 수를 `report.json` 과 맞댄다.
+
+## history — 누적 데이터 (회차별 추이가 읽는다)
+
+```json
+[{"label": "2025-1학기 기말고사", "total": 100, "upper": 52, "types": {"서술형": 24, "어법": 16}},
+ {"label": "2025-2학기 중간고사", "total": 100, "upper": 58, "types": {"서술형": 28, "어법": 14}}]
+```
+
+이전 회차만, 옛 것부터, **둘 이상.** 손으로 적지 않는다 — `scripts/history_add.py` 가 이전 회차
+`report.json` 에서 센다(`total` 전체 배점 · `upper` 상·중상 배점 · `types` 유형별 배점).
+이번 회차는 넣지 않는다. 그림이 `items` 에서 직접 세어 맨 끝에 붙인다.
+`trend` 를 골랐는데 이 칸이 없거나 하나뿐이면 렌더가 막힌다.
 
 ## meta
 

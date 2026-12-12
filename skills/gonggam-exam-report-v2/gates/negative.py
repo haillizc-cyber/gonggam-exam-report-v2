@@ -8,7 +8,7 @@
     python gates/negative.py summary   요약본이 2쪽이면 막는가
     python gates/negative.py stress    긴 내용에서 쪽수가 어긋나면 막는가
     python gates/negative.py fields    빌더가 채우는 칸이 어긋나면 막는가 (열아홉 갈래)
-    python gates/negative.py charts    고른 그림이 어긋나면 막는가 (여덟 갈래 + 성한 것 통과)
+    python gates/negative.py charts    고른 그림이 어긋나면 막는가 (열 갈래 + 성한 것 통과)
 
 전부 「막혀야 하는데 막혔다」면 exit 0 과 `negative control ok` 를 찍는다.
 하나라도 **통과해 버리면** exit 1 — 검사기가 죽어 있다는 뜻이다.
@@ -368,8 +368,10 @@ def case_charts():
             "items": [{"type": "어법", "difficulty": "상", "points": 5}] * 4,
             "chapters": [{"name": "1과", "count": 4, "points": 20}],
             "study_plan": [{"week": "1주", "focus": "어법", "todo": "고쳐쓰기"}]}
+    data["design"] = {"charts": {"gauge": "ring"}}
+    data["history"] = [{"label": "가"}, {"label": "나"}]
     good = {"difficulty": ("stack", 1), "types": ("donut", 2), "cross": ("heatmap", 4),
-            "gauge": ("ring", 100), "flow": ("line", 4),
+            "gauge": ("ring", 100), "flow": ("line", 4), "cover": ("swiss", 1),
             "source": ("stack", 1), "plan": ("timeline", 1)}
 
     def page(marks):
@@ -391,6 +393,9 @@ def case_charts():
         ("비중 고리가 다른 퍼센트", dict(good, gauge=("ring", 64)), data, "센 수"),
         ("선 그래프 점이 모자람", dict(good, flow=("line", 3)), data, "센 수"),
         ("와플이 99칸", dict(good, types=("waffle", 99)), data, "센 수"),
+        ("고른 표지가 종이에 없음", {k: v for k, v in good.items() if k != "cover"}, data, "종이에"),
+        ("추이의 회차 수가 누적 데이터와 다름", dict(good, trend=("spark", 2)),
+         dict(data, design={"charts": {"gauge": "ring", "trend": "spark"}}), "센 수"),
         ("고른 히트맵이 종이에 없음", {k: v for k, v in good.items() if k != "cross"}, data, "종이에"),
         ("design.charts 에 없는 꼴", good, dict(data, design={"charts": {"types": "pie"}}), "그림 고르기"),
     ]

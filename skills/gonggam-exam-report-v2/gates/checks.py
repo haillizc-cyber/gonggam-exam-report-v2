@@ -8,6 +8,8 @@
     python gates/checks.py regress        옛 결함 셋이 되살아났나 → "regress ok"
     python gates/checks.py fields         빌더가 채우는 칸이 규격대로인가 → "fields ok"
     python gates/checks.py picks          그림 고르기가 말한 대로 도는가 (ver2) → "picks ok"
+    python gates/checks.py pickflow       고르기 화면 → design.json → exam.json (ver2) → "pickflow ok"
+    python gates/checks.py names          플러그인·스킬 이름이 ver1 과 다른가 → "names ok"
 
 전부 **못 재면 통과하지 않는다.** 잴 대상이 없으면 그것 자체가 실패다 —
 0개를 재고 통과하는 것이 가장 나쁜 검사다.
@@ -328,7 +330,10 @@ def picks():
         themes = sorted(f[:-4] for f in os.listdir(os.path.join(SKILL, "assets", "themes")) if f.endswith(".css"))
         if not themes:
             return fail("테마가 하나도 없다")
-        want = sorted("%s:%s" % kv for kv in charts.DEFAULTS.items())
+        def shown(design):
+            return sorted("%s:%s" % (s, v) for s, v in design.items() if v not in (charts.LEGACY[s], "none"))
+
+        want = shown(charts.DEFAULTS)
         n = 0
         for theme in themes:
             got = marks(variant("det", None), False, theme)
@@ -348,9 +353,25 @@ def picks():
         if 'class="dbox' not in legacy or 'class="bar-row' not in legacy:
             return fail("전부 ver1 꼴인데 요약본에 ver1 부품(dbox · bar-row)이 없다")
         alt = {slot: v[-1] for slot, v in charts.SLOTS.items()}
-        got = marks(variant("det", alt), False, None)
-        if got != sorted("%s:%s" % kv for kv in alt.items()):
-            return fail("맨 끝 꼴 — 종이의 그림 %s" % got)
+        try:
+            marks(variant("det", alt), False, None)
+            return fail("누적 데이터(history) 없이 회차별 추이를 그려 버렸다")
+        except charts.ChartError:
+            n += 1
+        base = json.load(io.open(built["det"], encoding="utf-8"))
+        prev = []
+        for k, term in enumerate(("지난해 1학기", "지난해 2학기")):
+            r = json.loads(json.dumps(base))
+            r["meta"]["term"] = term
+            r["items"][k]["points"] = float(r["items"][k].get("points") or 0) + 1
+            prev.append(charts.history_row(r))
+        path = variant("det", alt)
+        d = json.load(io.open(path, encoding="utf-8"))
+        d["history"] = prev
+        json.dump(d, io.open(path, "w", encoding="utf-8"), ensure_ascii=False)
+        got = marks(path, False, None)
+        if got != shown(alt):
+            return fail("맨 끝 꼴 — 종이의 그림 %s ≠ %s" % (got, shown(alt)))
         n += 1
         try:
             charts.choices({"design": {"charts": {"types": "pie"}}})
@@ -366,6 +387,82 @@ def picks():
     if n == 0:
         return fail("아무것도 재지 못했다")
     print("picks ok (%d벌 · 테마 %d)" % (n, len(themes)))
+    return 0
+
+
+# ──────────────────────────────────────────────────────── pickflow · names (ver2)
+def pickflow():
+    """고르기 화면 → design.json → exam.json 이 이어지는가. 모르는 꼴·테마는 막는가."""
+    sys.path.insert(0, os.path.join(SKILL, "scripts"))
+    import charts
+
+    tmp = tempfile.mkdtemp(prefix="exam_pickflow_")
+    try:
+        rep = os.path.join(tmp, "det.json")
+        code, out = run(["scripts/report_build.py", os.path.join(EX, "exam.json"), EX, rep, "--detail"])
+        if code != 0:
+            return fail("report.json 을 못 지었다\n%s" % out[-600:])
+        code, out = run(["scripts/pick_sheet.py", rep, os.path.join(tmp, "pick")])
+        if code != 0 or "pick sheet ok" not in out:
+            return fail("고르기 화면을 못 지었다\n%s" % out[-600:])
+        page = io.open(os.path.join(tmp, "pick", "견본판.html"), encoding="utf-8").read()
+        cards = set(re.findall(r'data-slot="([a-z]+)" data-variant="([a-z]+)"', page))
+        want = set((s, v) for s, vs in charts.SLOTS.items() for v in vs)
+        if cards != want:
+            return fail("고르기 화면의 카드가 SLOTS 와 다르다 — 빠짐 %s · 남음 %s"
+                        % (sorted(want - cards)[:5], sorted(cards - want)[:5]))
+        themes = re.findall(r'data-theme="([a-z-]+)"', page)
+        if len(themes) < 2 or "ps-save" not in page or "<script>" not in page:
+            return fail("고르기 화면에 색 카드·저장 단추·스크립트가 없다 (색 %d)" % len(themes))
+
+        exam = os.path.join(tmp, "exam.json")
+        shutil.copy(os.path.join(EX, "exam.json"), exam)
+        picked = {"charts": {"cover": "editorial", "types": "radar", "plan": "stamps"}, "theme": themes[-1]}
+        design = os.path.join(tmp, "design.json")
+        json.dump(picked, io.open(design, "w", encoding="utf-8"), ensure_ascii=False)
+        code, out = run(["scripts/pick_apply.py", exam, design])
+        if code != 0 or "pick apply ok" not in out:
+            return fail("고른 것을 적지 못했다\n%s" % out[-600:])
+        got = json.load(io.open(exam, encoding="utf-8"))
+        ch = (got.get("design") or {}).get("charts") or {}
+        if any(ch.get(k) != v for k, v in picked["charts"].items()) or got["brand"].get("theme") != themes[-1]:
+            return fail("exam.json 에 선 값이 고른 것과 다르다 — %s" % ch)
+        if set(ch) != set(charts.SLOTS):
+            return fail("적힌 자리가 SLOTS 와 다르다 — %s" % sorted(ch))
+        n = 0
+        for bad in ({"charts": {"types": "pie"}}, {"charts": {}, "theme": "no-such-theme"}, {"theme": "clean"}):
+            json.dump(bad, io.open(design, "w", encoding="utf-8"), ensure_ascii=False)
+            before = io.open(exam, encoding="utf-8").read()
+            code, out = run(["scripts/pick_apply.py", exam, design])
+            if code == 0 or io.open(exam, encoding="utf-8").read() != before:
+                return fail("어긋난 design.json 을 받아 버렸다 — %s" % bad)
+            n += 1
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("pickflow ok (카드 %d · 색 %d · 막은 것 %d)" % (len(cards), len(themes), n))
+    return 0
+
+
+def names():
+    """플러그인·스킬 이름이 ver1 과 다른가 — 같이 깔아도 겹치지 않아야 한다."""
+    plugin = os.path.dirname(os.path.dirname(SKILL))
+    seen = [json.load(io.open(os.path.join(plugin, ".claude-plugin", "plugin.json"), encoding="utf-8")).get("name")]
+    skills = os.path.join(plugin, "skills")
+    for d in sorted(os.listdir(skills)):
+        md = os.path.join(skills, d, "SKILL.md")
+        if not os.path.exists(md):
+            continue
+        m = re.search(r"^name:\s*(\S+)", io.open(md, encoding="utf-8").read(), re.M)
+        name = m.group(1) if m else ""
+        if name != d:
+            return fail("스킬 폴더 %s 와 이름 %s 이 다르다" % (d, name))
+        seen.append(name)
+    if len(seen) < 2:
+        return fail("스킬을 하나도 못 읽었다")
+    old = [n for n in seen if not str(n).endswith("-v2")]
+    if old:
+        return fail("ver1 과 겹치는 이름이 남았다 — %s" % old)
+    print("names ok (%s)" % " · ".join(seen))
     return 0
 
 
@@ -436,5 +533,9 @@ if __name__ == "__main__":
         raise SystemExit(fields())
     if a[0] == "picks":
         raise SystemExit(picks())
+    if a[0] == "pickflow":
+        raise SystemExit(pickflow())
+    if a[0] == "names":
+        raise SystemExit(names())
     print(__doc__)
     raise SystemExit(1)

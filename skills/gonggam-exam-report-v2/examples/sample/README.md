@@ -8,7 +8,7 @@
 
 ## 다시 뽑기
 
-`skills/gonggam-exam-report/` 에서 돈다. 크롬은 필요 없다.
+`skills/gonggam-exam-report-v2/` 에서 돈다. 크롬은 필요 없다.
 
 ```bash
 python scripts/report_build.py examples/sample/exam.json              examples/sample/md examples/report.sample.json              --detail

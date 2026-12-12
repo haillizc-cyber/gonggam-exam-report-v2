@@ -153,7 +153,9 @@ PASSTHROUGH = ["brand", "cover", "overview", "chapter_desc", "study_plan_desc",
                # 게이트가 요구하는 칸을 빌더가 만들지 않던 자리다(2026-09-30 명지고1).
                "low_confidence_reviewed",
                # v2 — 그림 고르기. 렌더러(charts.choices)가 report.json 에서 읽는다.
-               "design"]
+               "design",
+               # 누적 데이터 — 회차별 추이(스파크라인·선)가 읽는다. history_add.py 가 채운다.
+               "history"]
 
 ITEM_FIELDS = ("no", "type", "points", "difficulty", "source", "answer", "basis", "confidence")
 ITEM_OPTIONAL = ("answer_source", "note")
