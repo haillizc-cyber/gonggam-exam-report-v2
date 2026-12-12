@@ -16,21 +16,26 @@ DIFFS = ("상", "중상", "중", "중하", "하")
 # 자리 → 고를 수 있는 꼴. 맨 앞이 ver1 꼴(판형에 원래 있던 것)이다.
 SLOTS = {
     "difficulty": ("boxes", "stack", "columns"),
-    "types": ("bars", "donut"),
+    "types": ("bars", "donut", "radar", "waffle"),
+    "gauge": ("none", "ring", "bar"),
     "cross": ("none", "heatmap", "dots"),
+    "flow": ("none", "line", "strip"),
     "source": ("bars", "stack", "treemap"),
     "plan": ("table", "timeline", "steps"),
 }
-DEFAULTS = {"difficulty": "stack", "types": "donut", "cross": "heatmap",
+DEFAULTS = {"difficulty": "stack", "types": "donut", "gauge": "ring", "cross": "heatmap", "flow": "line",
             "source": "stack", "plan": "timeline"}
 LEGACY = {k: v[0] for k, v in SLOTS.items()}
-SLOT_NAMES = {"difficulty": "난이도", "types": "유형", "cross": "유형 × 난이도",
+SLOT_NAMES = {"difficulty": "난이도", "types": "유형", "gauge": "상위 난도 비중", "flow": "문항 순서별 난이도",
+              "cross": "유형 × 난이도",
               "source": "출처", "plan": "학습 계획"}
 SLOT_ASK = {"difficulty": "어려운 문제가 몇 점어치였나요?", "types": "어떤 유형에 점수가 몰렸나요?",
+            "gauge": "어려운 문제가 전체의 몇 %였나요?", "flow": "어려운 문제가 시험지 어디에 놓였나요?",
             "cross": "어려운 문제는 어느 유형에 있었나요?", "source": "어디서 출제됐나요?",
             "plan": "이제 무엇을 하면 되나요?"}
 VARIANT_NAMES = {"boxes": "숫자 상자", "stack": "누적 막대", "columns": "세로 막대",
-                 "bars": "가로 막대", "donut": "도넛", "none": "넣지 않음",
+                 "bars": "가로 막대", "donut": "도넛", "radar": "레이다", "waffle": "와플", "none": "넣지 않음",
+                 "ring": "진행 고리", "bar": "진행 막대", "line": "선 그래프", "strip": "띠 그림",
                  "heatmap": "히트맵", "dots": "점 그림", "treemap": "트리맵",
                  "table": "표", "timeline": "타임라인", "steps": "스텝 카드"}
 
@@ -374,9 +379,172 @@ def plan_steps(data, size):
     return _plan(data, "steps")
 
 
+# ------------------------------------------------------------------ 유형 — 레이다 · 와플
+def types_radar(data, size):
+    rows = type_rows(data)[:8]
+    if len(rows) < 3:
+        raise ChartError("레이다는 유형이 셋 이상이어야 그립니다 (지금 %d) — 도넛이나 막대를 고르세요" % len(rows))
+    big = size == "l"
+    W, H = (720, 300) if big else (330, 190)
+    fs = 13 if big else 10
+    cx, cy, R = W / 2.0, H / 2.0 + 2, H / 2.0 - fs * 2.6
+    peak = max(p for _, _, p in rows) or 1.0
+    n = len(rows)
+
+    def at(i, k):
+        a = -math.pi / 2 + 2 * math.pi * i / n
+        return cx + R * k * math.cos(a), cy + R * k * math.sin(a)
+
+    o = ""
+    for k in (1 / 3.0, 2 / 3.0, 1.0):
+        o += '<polygon points="%s" class="cg"/>' % " ".join("%.1f,%.1f" % at(i, k) for i in range(n))
+    for i in range(n):
+        o += '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" class="cg"/>' % ((cx, cy) + at(i, 1))
+    o += '<polygon points="%s" class="cp"/>' % " ".join("%.1f,%.1f" % at(i, rows[i][2] / peak) for i in range(n))
+    for i, (name, c, p) in enumerate(rows):
+        x, y = at(i, rows[i][2] / peak)
+        o += '<circle cx="%.1f" cy="%.1f" r="%.1f" class="cf1"/>' % (x, y, 4 if big else 3)
+        lx, ly = at(i, 1.0)
+        anchor = "middle" if abs(lx - cx) < 6 else ("start" if lx > cx else "end")
+        lx += 0 if anchor == "middle" else (8 if lx > cx else -8)
+        ly += -fs * 1.5 if ly < cy - R * 0.9 else (fs * 1.1 if ly > cy + R * 0.5 else 0)
+        o += text(lx, ly, name, fs + 1, 700, "cd", anchor)
+        o += text(lx, ly + fs + 3, "%s점 · %d문항" % (num(p), c), fs, 400, "cm", anchor)
+    return svg("types", "radar", n, W, H, o, "유형별 배점 레이다")
+
+
+def types_waffle(data, size):
+    rows = type_rows(data)
+    total = sum(p for _, _, p in rows)
+    if total <= 0:
+        raise ChartError("유형 와플을 그릴 배점이 없습니다")
+    if len(rows) > 5:
+        rest = rows[4:]
+        rows = rows[:4] + [("그 밖", sum(r[1] for r in rest), sum(r[2] for r in rest))]
+    # 100칸을 배점 비로 나눈다 — 내림한 뒤 나머지가 큰 순으로 한 칸씩 (합이 꼭 100)
+    exact = [100.0 * p / total for _, _, p in rows]
+    cells = [int(e) for e in exact]
+    for i in sorted(range(len(rows)), key=lambda i: exact[i] - cells[i], reverse=True)[:100 - sum(cells)]:
+        cells[i] += 1
+    big = size == "l"
+    W, H = (720, 230) if big else (330, 150)
+    fs = 14 if big else 10.5
+    c = (H - 8) / 10.0
+    owner = [i for i, k in enumerate(cells) for _ in range(k)]
+    o = ""
+    for k, i in enumerate(owner):
+        o += rect((k // 10) * c, 4 + (k % 10) * c, c - 2.5, c - 2.5, shade(i) + " cb", 2)
+    lx = c * 10 + (30 if big else 14)
+    gap = min((H - 16) / float(len(rows)), fs * 2.5)
+    y = (H - gap * len(rows)) / 2 + gap * 0.5
+    for i, (name, cnt, p) in enumerate(rows):
+        o += rect(lx, y - fs * 0.62, fs, fs, shade(i) + " cb")
+        o += text(lx + fs + 8, y + fs * 0.3, name, fs + 1, 700, "cd", "start")
+        o += text(W, y + fs * 0.3, "%d칸 · %s점" % (cells[i], num(p)), fs, 400, "cm", "end")
+        y += gap
+    return svg("types", "waffle", len(owner), W, H, o, "유형별 배점 와플 — 한 칸이 1퍼센트")
+
+
+# ------------------------------------------------------------------ 상위 난도 비중
+def upper_share(data):
+    rows = diff_rows(data)
+    total = sum(p for _, _, p in rows)
+    if total <= 0:
+        raise ChartError("상위 난도 비중을 그릴 배점이 없습니다")
+    upper = rows[0][2] + rows[1][2]
+    return upper, total, rows[0][1] + rows[1][1], sum(c for _, c, _ in rows), int(round(100.0 * upper / total))
+
+
+def gauge_ring(data, size):
+    upper, total, uc, tc, pct = upper_share(data)
+    W, H, fs = 720, 150, 14
+    r, sw = 52, 20
+    cx, cy = r + sw / 2 + 4, H / 2.0
+    circ = 2 * math.pi * r
+    o = '<g transform="translate(%.1f %.1f) rotate(-90)" fill="none" stroke-width="%d">' % (cx, cy, sw)
+    o += '<circle r="%d" class="cs5"/>' % r
+    if pct > 0:
+        o += '<circle r="%d" class="cs1" stroke-dasharray="%.2f %.2f"/>' % (r, circ * pct / 100.0, circ)
+    o += "</g>"
+    o += text(cx, cy + 9, "%d%%" % pct, 26, 900)
+    lx = cx + r + sw / 2 + 30
+    o += text(lx, cy - 14, "상·중상 문항이 전체 배점의 %d%%" % pct, fs + 5, 900, "cd", "start")
+    o += text(lx, cy + 12, "%s점 / %s점 · %d문항 / %d문항" % (num(upper), num(total), uc, tc), fs, 400, "cm", "start")
+    o += text(lx, cy + 34, "고리의 진한 부분 = 상·중상 배점", fs - 2, 400, "cm", "start")
+    return svg("gauge", "ring", pct, W, H, o, "상위 난도 배점 비중 고리")
+
+
+def gauge_bar(data, size):
+    upper, total, uc, tc, pct = upper_share(data)
+    W, fs, bh, top = 720, 14, 26, 34
+    o = text(0, 20, "상·중상 문항이 전체 배점의 %d%%" % pct, fs + 4, 900, "cd", "start")
+    o += text(W, 20, "%s점 / %s점 · %d문항 / %d문항" % (num(upper), num(total), uc, tc), fs, 400, "cm", "end")
+    o += rect(0, top, W, bh, "cf5", bh / 2.0)
+    if pct > 0:
+        o += rect(0, top, max(W * pct / 100.0, bh), bh, "cf1", bh / 2.0)
+    for k in (25, 50, 75):
+        o += text(W * k / 100.0, top + bh + fs + 4, "%d%%" % k, fs - 2, 400, "cm")
+    return svg("gauge", "bar", pct, W, top + bh + fs + 10, o, "상위 난도 배점 비중 막대")
+
+
+# ------------------------------------------------------------------ 문항 순서별 난이도
+def flow_rows(data):
+    rows = [(str(it.get("no")), DIFFS.index(it.get("difficulty")), float(it.get("points") or 0))
+            for it in data.get("items") or [] if it.get("difficulty") in DIFFS]
+    if not rows:
+        raise ChartError("문항 순서별 난이도를 그릴 문항이 없습니다")
+    return rows
+
+
+def flow_line(data, size):
+    rows = flow_rows(data)
+    W, fs, left, top, lane = 720, 12, 44, 10, 26
+    n = len(rows)
+    step = (W - left - 12) / float(max(n - 1, 1))
+    o = ""
+    for j, d in enumerate(DIFFS):
+        y = top + lane * j + lane / 2.0
+        o += '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="cg"/>' % (left, y, W, y)
+        o += text(left - 10, y + fs * 0.36, d, fs, 700, "cm", "end")
+    pts = [(left + 6 + step * i, top + lane * lv + lane / 2.0) for i, (_, lv, _) in enumerate(rows)]
+    o += '<polyline points="%s" class="cs1" fill="none" stroke-width="2.5" stroke-linejoin="round"/>' % " ".join("%.1f,%.1f" % p for p in pts)
+    base = top + lane * 5 + fs + 4
+    skip = 1 if n <= 30 else (2 if n <= 50 else 5)
+    for i, ((x, y), (no, lv, _)) in enumerate(zip(pts, rows)):
+        o += '<circle cx="%.1f" cy="%.1f" r="%.1f" class="%s"/>' % (x, y, 5.5 if lv < 2 else 4, "cf1" if lv < 2 else "cf3")
+        if i % skip == 0:
+            o += text(x, base, no, fs - 1, 400, "cm")
+    return svg("flow", "line", n, W, int(base + 8), o, "문항 순서별 난이도 선 그래프")
+
+
+def flow_strip(data, size):
+    rows = flow_rows(data)
+    W, fs = 720, 12
+    n = len(rows)
+    per = min(n, 25)                                   # 한 줄에 스물다섯 문항까지
+    cw, ch = W / float(per), 34
+    o = ""
+    for i, (no, lv, p) in enumerate(rows):
+        x, y = (i % per) * cw, (i // per) * (ch + fs + 12) + fs + 6
+        o += text(x + (cw - 2) / 2, y - 5, no, fs - 1, 400, "cm")
+        o += rect(x, y, cw - 2, ch, shade(lv) + " cb", 3)
+        if cw >= width_of(num(p), fs) + 6:
+            o += text(x + (cw - 2) / 2, y + ch / 2 + fs * 0.36, num(p), fs, 700, ink(lv))
+    y = ((n - 1) // per + 1) * (ch + fs + 12) + fs + 2
+    x = 0.0
+    for j, d in enumerate(DIFFS):
+        o += rect(x, y - fs * 0.8, fs, fs, shade(j) + " cb")
+        o += text(x + fs + 5, y + 1, d, fs, 700, "cd", "start")
+        x += fs + 5 + width_of(d, fs) + 18
+    o += text(W, y + 1, "위 숫자 = 문항 번호 · 칸의 숫자 = 배점", fs - 1, 400, "cm", "end")
+    return svg("flow", "strip", n, W, int(y + 8), o, "문항 순서별 난이도 띠 그림")
+
+
 DRAW = {
     ("difficulty", "stack"): difficulty_stack, ("difficulty", "columns"): difficulty_columns,
-    ("types", "donut"): types_donut,
+    ("types", "donut"): types_donut, ("types", "radar"): types_radar, ("types", "waffle"): types_waffle,
+    ("gauge", "ring"): gauge_ring, ("gauge", "bar"): gauge_bar,
+    ("flow", "line"): flow_line, ("flow", "strip"): flow_strip,
     ("cross", "heatmap"): cross_heatmap, ("cross", "dots"): cross_dots,
     ("source", "stack"): source_stack, ("source", "treemap"): source_treemap,
     ("plan", "timeline"): plan_timeline, ("plan", "steps"): plan_steps,
@@ -413,6 +581,8 @@ svg.chart text{font-family:inherit}
 .chart .ca{fill:var(--accent)}
 .chart .cs{stroke:var(--accent);fill:none}
 .chart .cl{stroke:var(--ink)}
+.chart .cg{fill:none;stroke:var(--line);stroke-width:1}
+.chart .cp{fill:color-mix(in srgb,var(--primary) 20%,transparent);stroke:var(--primary);stroke-width:2;stroke-linejoin:round}
 .chart-wrap{margin:10px 0 6px;break-inside:avoid}
 .chart-cap{font-size:11px;color:var(--muted);margin-top:6px}
 .chart-plan{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:0;position:relative;margin:16px 0 6px;break-inside:avoid}

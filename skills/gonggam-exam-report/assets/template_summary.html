@@ -424,14 +424,14 @@ body{font-family:'ReportKR',sans-serif;color:var(--ink);background:var(--paper);
 
     <!-- SECTION:type-chart -->
     <div class="box wide">
-      <!-- PICK:types=bars -->
+      <!-- PICK:types=bars,radar -->
       <div class="cap"><span class="t">많이 나온 유형 <span>· 상위 3</span></span><span class="src">배점 {{meta.total_points}}점 기준</span></div>
       <!-- /PICK:types -->
-      <!-- PICK:types=donut -->
+      <!-- PICK:types=donut,waffle -->
       <div class="cap"><span class="t">유형별 배점 비중 <span>· 전체</span></span><span class="src">배점 {{meta.total_points}}점 기준</span></div>
       <!-- /PICK:types -->
       <div class="body">
-        <!-- PICK:types=bars -->
+        <!-- PICK:types=bars,radar -->
         <!-- REPEAT:types -->
         <div class="bar-row" data-em="{{em}}">
           <div class="bar-head"><span>{{name}}</span><span class="r">{{count}}문항 · {{points}}점</span></div>
@@ -440,7 +440,7 @@ body{font-family:'ReportKR',sans-serif;color:var(--ink);background:var(--paper);
         <!-- /REPEAT:types -->
         <div class="bar-note">{{overview.highlight}}<span class="lg">막대 = 배점 · 다른 색 = 문제가 된 갈래</span></div>
         <!-- /PICK:types -->
-        <!-- PICK:types=donut -->
+        <!-- PICK:types=donut,waffle -->
         <div class="chart-wrap">{{CHART.types.s}}</div>
         <div class="bar-note">{{overview.highlight}}<span class="lg">고리 = 배점 · 진할수록 큰 조각</span></div>
         <!-- /PICK:types -->

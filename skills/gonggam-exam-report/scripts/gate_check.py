@@ -569,6 +569,7 @@ def check_layout_grammar(g, name, html, data, is_summary):
 CHART_ATTR = re.compile(r'data-chart="([a-z]+):([a-z]+)" data-n="(\d+)"')
 # 그림 자리 → 그 그림이 사는 섹션. 섹션이 꺼져 있으면 그림도 없는 것이 맞다
 CHART_SECTION = {"difficulty": "difficulty", "types": "type-chart", "cross": "difficulty",
+                 "gauge": "difficulty", "flow": "difficulty",
                  "source": "chapter-ratio", "plan": "study-plan"}
 CHART_ON_SUMMARY = ("difficulty", "types")
 
@@ -592,8 +593,10 @@ def check_charts(g, name, html, data, is_summary):
 
     sections = data.get("sections") or []
     slots = CHART_ON_SUMMARY if is_summary else tuple(charts.SLOTS)
+    # 요약본에는 레이다 칸이 따로 있다 — 유형을 레이다로 골라도 넓은 칸은 막대로 둔다
     expect = [s for s in slots if want[s] not in (charts.LEGACY[s], "none")
-              and (is_summary or CHART_SECTION[s] in sections)]
+              and (is_summary or CHART_SECTION[s] in sections)
+              and not (is_summary and s == "types" and want[s] == "radar")]
     have = {s: (v, int(n)) for s, v, n in found}
     missing = ["%s:%s" % (s, want[s]) for s in expect if have.get(s, ("", 0))[0] != want[s]]
     g.check(not missing, "%s · 고른 그림이 종이에" % name,
@@ -602,8 +605,17 @@ def check_charts(g, name, html, data, is_summary):
         return                                   # 전부 옛 꼴 — 잴 그림이 없다
 
     items = data.get("items") or []
+    pts = [float(it.get("points") or 0) for it in items]
+    upper = sum(p for it, p in zip(items, pts) if it.get("difficulty") in DIFFS[:2])
+    share = int(round(100.0 * upper / sum(pts))) if sum(pts) > 0 else -1
     rules = {
         ("types", "donut"): (lambda n: 2 <= n <= 5, "조각은 둘에서 다섯까지입니다"),
+        ("types", "radar"): (lambda n: 3 <= n <= 8, "축은 셋에서 여덟까지입니다"),
+        ("types", "waffle"): (lambda n: n == 100, "칸은 꼭 100이어야 합니다"),
+        ("gauge", "ring"): (lambda n: n == share, "상·중상 배점 비중은 %d%% 입니다" % share),
+        ("gauge", "bar"): (lambda n: n == share, "상·중상 배점 비중은 %d%% 입니다" % share),
+        ("flow", "line"): (lambda n: n == len(items), "점 수가 총 %d문항과 다릅니다" % len(items)),
+        ("flow", "strip"): (lambda n: n == len(items), "칸 수가 총 %d문항과 다릅니다" % len(items)),
         ("cross", "heatmap"): (lambda n: n == len(items), "칸의 문항 수 합이 총 %d문항과 다릅니다" % len(items)),
         ("cross", "dots"): (lambda n: n == len(items), "점의 문항 수 합이 총 %d문항과 다릅니다" % len(items)),
         ("difficulty", "stack"): (lambda n: 1 <= n <= len(DIFFS), "조각은 다섯까지입니다"),

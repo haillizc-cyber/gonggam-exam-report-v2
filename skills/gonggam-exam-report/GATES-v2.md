@@ -10,50 +10,50 @@ SPEC 의 A1·A5·A6·A8·A11·A12·A14·A15 는 **이 원장 밖이다** (첫 �
 ---
 
 - [x] G1: MD 에서 요약본 report.json 이 지어진다 (한글 콘솔에서도 — 환경변수 없이)
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=4f12d195a9f0 bytes=1084 0.1s tools=report_build.py:12dd3ef7
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=4f12d195a9f0 bytes=1084 0.1s tools=report_build.py:12dd3ef7
   CHECK: python scripts/report_build.py examples/samsung_h1_en/exam.json examples/samsung_h1_en .gatework/g2/sum.json --summary
   EXPECT: 삼성고등학교
 
 - [x] G2: MD 에서 상세본 report.json 이 지어진다
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=8ff1e5dcaba3 bytes=669 0.1s tools=report_build.py:12dd3ef7
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=8ff1e5dcaba3 bytes=669 0.1s tools=report_build.py:12dd3ef7
   CHECK: python scripts/report_build.py examples/samsung_h1_en/exam.json examples/samsung_h1_en .gatework/g2/det.json --detail
   EXPECT: 삼성고등학교
 
 - [x] G3: 요약본이 기본 꼴(누적 막대 · 도넛)로 구워지고 **1쪽**이다
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=3489b73062e5 bytes=1402 32.9s tools=render_report.py:702b6d90
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=8f32eb21498a bytes=1402 23.7s tools=render_report.py:702b6d90
   NOTE: 넘치면 렌더러가 막는다. 쪽수는 렌더러가 PDF 를 재서 찍는다.
   CHECK: python scripts/render_report.py .gatework/g2/sum.json .gatework/g2/out --summary
   EXPECT: 기출 분석 요약→1쪽
 
-- [x] G4: 상세본이 기본 꼴 다섯으로 구워진다
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=1f3a1cbcc5b1 bytes=1398 24.6s tools=render_report.py:702b6d90
+- [x] G4: 상세본이 기본 꼴 일곱으로 구워진다
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=f1f65633b72b bytes=1398 22.9s tools=render_report.py:702b6d90
   CHECK: python scripts/render_report.py .gatework/g2/det.json .gatework/g2/out
-  EXPECT: PDF
+  EXPECT: 5. 난이도 분석
 
 - [x] G5: 두 종이 게이트 전항을 통과한다 — 「그림」 네 줄(꼴 이름 · 종이에 있음 · 센 수 · 실제로 쟀다) 포함
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=9b1404dd92e6 bytes=13664 0.3s tools=gate_check.py:acf355b8
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=9b1404dd92e6 bytes=13664 0.3s tools=gate_check.py:0fef102d
   NOTE: 표본의 해설 MD 한 줄에 화살표 글자가 있어 손대기 전에도 차단 1건이 났다.
         그 줄을 고친 뒤의 값이다 (examples/samsung_h1_en/기출정답해설.md).
   CHECK: python scripts/gate_check.py .gatework/g2/out .gatework/g2/det.json --exam examples/samsung_h1_en/exam.json --md examples/samsung_h1_en
   EXPECT: 게이트 통과
 
 - [x] G6: 고르기가 말한 대로 돈다 — 테마 여섯 × 기본 꼴 · 전부 ver1 꼴이면 그림 0 · 맨 끝 꼴 · 모르는 꼴 거절 · 색 값 0
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=1d958c62f52a bytes=30 0.3s tools=checks.py:22232f08
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=1d958c62f52a bytes=30 0.3s tools=checks.py:22232f08
   CHECK: python gates/checks.py picks
   EXPECT: picks ok
 
-- [x] G7: **양성 대조** — 그림이 어긋나면 게이트가 막는다 (다섯 갈래) · 성한 종이는 통과시킨다
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=bd759b5f0d8c bytes=453 0.1s tools=negative.py:c231eed7
+- [x] G7: **양성 대조** — 그림이 어긋나면 게이트가 막는다 (여덟 갈래) · 성한 종이는 통과시킨다
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=7f1b08a5d311 bytes=649 0.1s tools=negative.py:0f70e27b
   CHECK: python gates/negative.py charts
   EXPECT: negative control ok
 
 - [x] G8: 견본판 한 장이 찍힌다 — 이 시험 숫자로 그린 꼴 전부 + 색 여섯 벌
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=c45dc09583c9 bytes=88 1.1s tools=pick_sheet.py:af7b9489
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=92bd402f4036 bytes=88 1.2s tools=pick_sheet.py:af7b9489
   CHECK: python scripts/pick_sheet.py .gatework/g2/det.json .gatework/g2/pick
   EXPECT: pick sheet ok
 
 - [x] G9: 옛 양성 대조가 그대로 산다 — 요약본 필수 블록을 빼면 막는다 (게이트를 느슨하게 만들지 않았나)
-  EVIDENCE: 2026-12-12T18:54:46 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=b8bc0151588d bytes=116 131.2s tools=negative.py:c231eed7
+  EVIDENCE: 2026-12-12T19:00:12 exit=0 match=yes cwd=C:\dev\apps\gonggam-claude-plugins-examv2\plugins\gonggam-exam-report\skills\gonggam-exam-report shell=cmd.exe sha256=b8bc0151588d bytes=116 50.2s tools=negative.py:0f70e27b
   CHECK: python gates/negative.py summary
   EXPECT: negative control ok
 

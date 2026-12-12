@@ -134,27 +134,30 @@ python scripts/pick_sheet.py <작업>/report.json <작업>/pick      # → 견�
 순서는 **견본판 → 그림 고르기 → 색 고르기 → 보고서**다.
 
 1. 분석이 끝나 `report.json` 이 서면 견본판을 찍어 **그림 파일을 열어 보여 준다**
-2. 자리 다섯을 번호로 받는다 — 「난이도 2 · 유형 2 · 유형×난이도 2 · 출처 3 · 학습 계획 2」
+2. 자리 일곱을 번호로 받는다 — 「난이도 2 · 유형 3 · 상위 난도 2 · 유형×난이도 2 · 문항 순서 2 · 출처 3 · 학습 계획 2」
 3. 색은 견본판 맨 아래 여섯 벌에서 받는다(우리 학원 색이면 위 Q3)
 4. `exam.json` 에 적고 다시 짓는다
 
 ```json
-"design": {"charts": {"difficulty": "stack", "types": "donut", "cross": "heatmap",
-                      "source": "treemap", "plan": "timeline"}},
+"design": {"charts": {"difficulty": "stack", "types": "radar", "gauge": "ring", "cross": "heatmap",
+                      "flow": "line", "source": "treemap", "plan": "timeline"}},
 "brand":  {"theme": "gonggam"}
 ```
 
 | 자리 | 답하는 물음 | 고를 수 있는 꼴 (맨 앞 = ver1 꼴) |
 |---|---|---|
 | `difficulty` | 어려운 문제가 몇 점어치였나 | `boxes` · **`stack`** · `columns` |
-| `types` | 어떤 유형에 점수가 몰렸나 | `bars` · **`donut`** |
+| `types` | 어떤 유형에 점수가 몰렸나 | `bars` · **`donut`** · `radar` · `waffle` |
+| `gauge` | 어려운 문제가 전체의 몇 %였나 | `none` · **`ring`** · `bar` |
 | `cross` | 어려운 문제는 어느 유형에 있었나 | `none` · **`heatmap`** · `dots` |
+| `flow` | 어려운 문제가 시험지 어디에 놓였나 | `none` · **`line`** · `strip` |
 | `source` | 어디서 출제됐나 | `bars` · **`stack`** · `treemap` |
 | `plan` | 이제 무엇을 하면 되나 | `table` · **`timeline`** · `steps` |
 
-굵은 것이 **안 적었을 때의 값**이다. 다섯을 전부 맨 앞 꼴로 적으면 ver1 지면이 그대로 나온다.
+굵은 것이 **안 적었을 때의 값**이다. 일곱을 전부 맨 앞 꼴로 적으면 ver1 지면이 그대로 나온다.
 꼴의 정본은 `scripts/charts.py` 의 `SLOTS` 하나다 — 이 표가 어긋나면 코드가 맞다.
-요약본(A4 한 장)에는 `difficulty` 와 `types` 만 실린다. 나머지 셋은 상세본 것이다.
+요약본(A4 한 장)에는 `difficulty` 와 `types` 만 실린다. 나머지 다섯은 상세본 것이다.
+요약본에는 레이다 칸이 원래 따로 있어서, `types` 를 `radar` 로 골라도 요약본의 넓은 칸은 막대로 둔다.
 
 **답을 못 받았으면 기본값으로 가고 「그림은 기본 꼴로 갔습니다」를 보고에 적는다.**
 견본판은 고르는 데만 쓴다 — 쪽수를 재지 않으니 이것으로 「확인했다」고 말하지 않는다.

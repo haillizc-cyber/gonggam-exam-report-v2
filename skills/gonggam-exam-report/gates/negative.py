@@ -8,7 +8,7 @@
     python gates/negative.py summary   요약본이 2쪽이면 막는가
     python gates/negative.py stress    긴 내용에서 쪽수가 어긋나면 막는가
     python gates/negative.py fields    빌더가 채우는 칸이 어긋나면 막는가 (열아홉 갈래)
-    python gates/negative.py charts    고른 그림이 어긋나면 막는가 (다섯 갈래 + 성한 것 통과)
+    python gates/negative.py charts    고른 그림이 어긋나면 막는가 (여덟 갈래 + 성한 것 통과)
 
 전부 「막혀야 하는데 막혔다」면 exit 0 과 `negative control ok` 를 찍는다.
 하나라도 **통과해 버리면** exit 1 — 검사기가 죽어 있다는 뜻이다.
@@ -369,6 +369,7 @@ def case_charts():
             "chapters": [{"name": "1과", "count": 4, "points": 20}],
             "study_plan": [{"week": "1주", "focus": "어법", "todo": "고쳐쓰기"}]}
     good = {"difficulty": ("stack", 1), "types": ("donut", 2), "cross": ("heatmap", 4),
+            "gauge": ("ring", 100), "flow": ("line", 4),
             "source": ("stack", 1), "plan": ("timeline", 1)}
 
     def page(marks):
@@ -387,6 +388,9 @@ def case_charts():
         ("히트맵 문항 수 합이 틀림", dict(good, cross=("heatmap", 3)), data, "센 수"),
         ("도넛 조각이 일곱", dict(good, types=("donut", 7)), data, "센 수"),
         ("모르는 그림 꼴", dict(good, types=("pie", 2)), data, "꼴 이름"),
+        ("비중 고리가 다른 퍼센트", dict(good, gauge=("ring", 64)), data, "센 수"),
+        ("선 그래프 점이 모자람", dict(good, flow=("line", 3)), data, "센 수"),
+        ("와플이 99칸", dict(good, types=("waffle", 99)), data, "센 수"),
         ("고른 히트맵이 종이에 없음", {k: v for k, v in good.items() if k != "cross"}, data, "종이에"),
         ("design.charts 에 없는 꼴", good, dict(data, design={"charts": {"types": "pie"}}), "그림 고르기"),
     ]

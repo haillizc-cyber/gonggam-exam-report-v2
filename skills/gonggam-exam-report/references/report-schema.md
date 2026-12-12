@@ -72,7 +72,7 @@ issues · grade-cut · study-plan · parent-note · summary
 ## design — 그림 고르기 (ver2)
 
 ```json
-{"charts": {"difficulty": "stack", "types": "donut", "cross": "heatmap", "source": "stack", "plan": "timeline"}}
+{"charts": {"difficulty": "stack", "types": "donut", "gauge": "ring", "cross": "heatmap", "flow": "line", "source": "stack", "plan": "timeline"}}
 ```
 
 `exam.json` 에 적으면 빌더가 그대로 옮긴다. **없어도 된다** — 없으면 위 값(기본)으로 간다.
@@ -81,8 +81,10 @@ issues · grade-cut · study-plan · parent-note · summary
 | 자리 | 꼴 | 무엇으로 그리나 |
 |---|---|---|
 | `difficulty` | `boxes` `stack` `columns` | `items[].difficulty` · `points` |
-| `types` | `bars` `donut` | `items[].type` · `points` (도넛은 상위 넷 + 「그 밖」) |
+| `types` | `bars` `donut` `radar` `waffle` | `items[].type` · `points` (도넛·와플은 상위 넷 + 「그 밖」, 레이다는 유형 셋 이상 · 여덟까지) |
+| `gauge` | `none` `ring` `bar` | 상·중상 배점 ÷ 전체 배점 |
 | `cross` | `none` `heatmap` `dots` | `items[].type` × `difficulty` 문항 수 |
+| `flow` | `none` `line` `strip` | `items[]` 를 적힌 순서대로 — 번호 · 난이도 · 배점 |
 | `source` | `bars` `stack` `treemap` | `chapters[]` |
 | `plan` | `table` `timeline` `steps` | `study_plan[]` |
 

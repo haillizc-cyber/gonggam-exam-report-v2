@@ -493,7 +493,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
   </div>
   <!-- /REPEAT:types -->
   <!-- /PICK:types -->
-  <!-- PICK:types=donut -->
+  <!-- PICK:types=donut,radar,waffle -->
   <div class="chart-wrap">{{CHART.types.l}}</div>
   <!-- /PICK:types -->
   <p class="bar-note">{{types_note}}</p>
@@ -543,6 +543,14 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
   <!-- PICK:difficulty=stack,columns -->
   <div class="chart-wrap">{{CHART.difficulty.l}}</div>
   <!-- /PICK:difficulty -->
+  <!-- PICK:gauge=ring,bar -->
+  <div class="chart-wrap">{{CHART.gauge.l}}</div>
+  <!-- /PICK:gauge -->
+  <!-- PICK:flow=line,strip -->
+  <div class="sub-title">문항 순서별 난이도</div>
+  <div class="chart-wrap">{{CHART.flow.l}}</div>
+  <p class="chart-cap">왼쪽이 첫 문항입니다 · 어려운 문항이 시험지 어디에 놓였는지 봅니다</p>
+  <!-- /PICK:flow -->
   <!-- PICK:cross=heatmap,dots -->
   <div class="sub-title">유형 × 난이도</div>
   <div class="chart-wrap">{{CHART.cross.l}}</div>
