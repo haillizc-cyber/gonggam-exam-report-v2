@@ -8,6 +8,7 @@
     python gates/negative.py summary   요약본이 2쪽이면 막는가
     python gates/negative.py stress    긴 내용에서 쪽수가 어긋나면 막는가
     python gates/negative.py fields    빌더가 채우는 칸이 어긋나면 막는가 (열아홉 갈래)
+    python gates/negative.py charts    고른 그림이 어긋나면 막는가 (다섯 갈래 + 성한 것 통과)
 
 전부 「막혀야 하는데 막혔다」면 exit 0 과 `negative control ok` 를 찍는다.
 하나라도 **통과해 버리면** exit 1 — 검사기가 죽어 있다는 뜻이다.
@@ -348,8 +349,56 @@ def case_fields():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def case_charts():
+    """그림 검사(check_charts)가 막는가 — 종이의 그림 표식을 일부러 어긋나게 만든다.
+
+    «안 잡는 것» 도 같이 본다: 성한 종이를 막으면 그 검사는 쓸 수 없다."""
+    sys.path.insert(0, os.path.join(SKILL, "scripts"))
+    import gate_check
+
+    class G(object):
+        def __init__(self):
+            self.bad = []
+
+        def check(self, ok, label, detail=""):
+            if not ok:
+                self.bad.append("%s — %s" % (label, detail))
+
+    data = {"sections": ["difficulty", "type-chart", "chapter-ratio", "study-plan"],
+            "items": [{"type": "어법", "difficulty": "상", "points": 5}] * 4,
+            "chapters": [{"name": "1과", "count": 4, "points": 20}],
+            "study_plan": [{"week": "1주", "focus": "어법", "todo": "고쳐쓰기"}]}
+    good = {"difficulty": ("stack", 1), "types": ("donut", 2), "cross": ("heatmap", 4),
+            "source": ("stack", 1), "plan": ("timeline", 1)}
+
+    def page(marks):
+        return "".join('<svg data-chart="%s:%s" data-n="%d"></svg>' % (s, v, n)
+                       for s, (v, n) in marks.items())
+
+    def blocked(marks, d=data):
+        g = G()
+        gate_check.check_charts(g, "양성대조", page(marks), d, False)
+        return g.bad
+
+    ok = True
+    clean = blocked(good)
+    ok = report("성한 종이는 통과시킨다", not clean, "; ".join(clean)) and ok
+    cases = [
+        ("히트맵 문항 수 합이 틀림", dict(good, cross=("heatmap", 3)), data, "센 수"),
+        ("도넛 조각이 일곱", dict(good, types=("donut", 7)), data, "센 수"),
+        ("모르는 그림 꼴", dict(good, types=("pie", 2)), data, "꼴 이름"),
+        ("고른 히트맵이 종이에 없음", {k: v for k, v in good.items() if k != "cross"}, data, "종이에"),
+        ("design.charts 에 없는 꼴", good, dict(data, design={"charts": {"types": "pie"}}), "그림 고르기"),
+    ]
+    for name, marks, d, needle in cases:
+        bad = blocked(marks, d)
+        hit = any(needle in b for b in bad)
+        ok = report(name, hit, "; ".join(bad) or "아무 것도 안 막았습니다") and ok
+    return 0 if ok else 1
+
+
 CASES = {"md": case_md, "summary": case_summary, "stress": case_stress,
-         "fields": case_fields}
+         "fields": case_fields, "charts": case_charts}
 
 if __name__ == "__main__":
     try:

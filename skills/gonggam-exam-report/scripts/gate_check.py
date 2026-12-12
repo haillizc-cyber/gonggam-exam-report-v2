@@ -266,7 +266,8 @@ def check_summary_html(g, name, html):
 
     # § 2-1 — 반드시 담는 블록
     need = [("머리글", r'class="hd"'), ("숫자 카드", r'class="card"'),
-            ("난이도 5단", r'class="dbox'), ("유형 막대", r'class="bar-row"'),
+            ("난이도 5단", r'class="dbox|data-chart="difficulty:'),
+            ("유형 막대", r'class="bar-row"|data-chart="types:'),
             ("대표 문항", r'class="killer"'), ("총평", r'class="closing"'),
             ("꼬리말", r'class="ft"')]
     miss = [lab for lab, pat in need if cnt(pat) == 0]
@@ -276,10 +277,13 @@ def check_summary_html(g, name, html):
     g.check(cnt(r'class="card"') == SUMMARY_CARDS, "%s · 숫자 카드 4개" % name,
             "카드가 %d개입니다 — overview.cards 는 정확히 %d개여야 합니다"
             % (cnt(r'class="card"'), SUMMARY_CARDS))
-    g.check(cnt(r'class="dbox') == len(DIFFS), "%s · 난이도 5칸" % name,
+    # 난이도·유형을 그림으로 골랐으면(charts.py) 옛 칸 수 대신 check_charts 가 잰다
+    g.check(cnt(r'class="dbox') == len(DIFFS) or cnt(r'data-chart="difficulty:') == 1,
+            "%s · 난이도 5칸" % name,
             "난이도 칸이 %d개입니다 — 상·중상·중·중하·하 다섯 칸이어야 합니다" % cnt(r'class="dbox'))
     ntype = cnt(r'class="bar-row"')
-    g.check(1 <= ntype <= SUMMARY_TYPES, "%s · 유형 상위 3" % name,
+    g.check(1 <= ntype <= SUMMARY_TYPES or (ntype == 0 and cnt(r'data-chart="types:') == 1),
+            "%s · 유형 상위 3" % name,
             "유형 막대가 %d줄입니다 — 상위 %d개까지만 넘기세요 (넘치면 2쪽이 됩니다)"
             % (ntype, SUMMARY_TYPES))
     nk = cnt(r'class="killer"')
@@ -559,6 +563,68 @@ def check_layout_grammar(g, name, html, data, is_summary):
     check_legend(g, name, html)
     check_radar_markup(g, name, html, is_summary)
     check_steps_flow(g, name, html, data, is_summary)
+    check_charts(g, name, html, data, is_summary)
+
+
+CHART_ATTR = re.compile(r'data-chart="([a-z]+):([a-z]+)" data-n="(\d+)"')
+# 그림 자리 → 그 그림이 사는 섹션. 섹션이 꺼져 있으면 그림도 없는 것이 맞다
+CHART_SECTION = {"difficulty": "difficulty", "types": "type-chart", "cross": "difficulty",
+                 "source": "chapter-ratio", "plan": "study-plan"}
+CHART_ON_SUMMARY = ("difficulty", "types")
+
+
+def check_charts(g, name, html, data, is_summary):
+    """고른 그림(design.charts)이 종이에 섰고, 그림이 센 수가 데이터와 같은가.
+
+    그림은 charts.py 가 문항에서 직접 세어 그린다. 여기서는 그 수(data-n)를
+    report.json 과 맞대어 본다 — 조각이 빠지거나 다른 꼴이 서면 막는다."""
+    if data is None:
+        return
+    import charts
+    try:
+        want = charts.choices(data)
+    except charts.ChartError as e:
+        g.check(False, "%s · 그림 고르기" % name, str(e))
+        return
+    found = CHART_ATTR.findall(html)
+    unknown = ["%s:%s" % (s, v) for s, v, _ in found if v not in charts.SLOTS.get(s, ())]
+    g.check(not unknown, "%s · 그림 꼴 이름" % name, "모르는 그림 꼴: %s" % " · ".join(unknown))
+
+    sections = data.get("sections") or []
+    slots = CHART_ON_SUMMARY if is_summary else tuple(charts.SLOTS)
+    expect = [s for s in slots if want[s] not in (charts.LEGACY[s], "none")
+              and (is_summary or CHART_SECTION[s] in sections)]
+    have = {s: (v, int(n)) for s, v, n in found}
+    missing = ["%s:%s" % (s, want[s]) for s in expect if have.get(s, ("", 0))[0] != want[s]]
+    g.check(not missing, "%s · 고른 그림이 종이에" % name,
+            "design.charts 로 고른 그림이 종이에 없습니다: %s" % " · ".join(missing))
+    if not expect:
+        return                                   # 전부 옛 꼴 — 잴 그림이 없다
+
+    items = data.get("items") or []
+    rules = {
+        ("types", "donut"): (lambda n: 2 <= n <= 5, "조각은 둘에서 다섯까지입니다"),
+        ("cross", "heatmap"): (lambda n: n == len(items), "칸의 문항 수 합이 총 %d문항과 다릅니다" % len(items)),
+        ("cross", "dots"): (lambda n: n == len(items), "점의 문항 수 합이 총 %d문항과 다릅니다" % len(items)),
+        ("difficulty", "stack"): (lambda n: 1 <= n <= len(DIFFS), "조각은 다섯까지입니다"),
+        ("difficulty", "columns"): (lambda n: n == len(DIFFS), "막대는 다섯이어야 합니다"),
+        ("source", "stack"): (lambda n: n == len(data.get("chapters") or []), "조각 수가 chapters 줄 수와 다릅니다"),
+        ("source", "treemap"): (lambda n: n == len(data.get("chapters") or []), "칸 수가 chapters 줄 수와 다릅니다"),
+        ("plan", "timeline"): (lambda n: n == len(data.get("study_plan") or []), "점 수가 study_plan 줄 수와 다릅니다"),
+        ("plan", "steps"): (lambda n: n == len(data.get("study_plan") or []), "카드 수가 study_plan 줄 수와 다릅니다"),
+    }
+    bad, measured = [], 0
+    for s in expect:
+        v, n = have.get(s, ("", 0))
+        rule = rules.get((s, v))
+        if rule is None:
+            continue
+        measured += 1
+        if not rule[0](n):
+            bad.append("%s:%s 가 %d 를 셌습니다 — %s" % (s, v, n, rule[1]))
+    g.check(not bad, "%s · 그림이 센 수 = 데이터" % name, " / ".join(bad))
+    g.check(measured > 0, "%s · 그림을 실제로 쟀다" % name,
+            "고른 그림이 %d개인데 한 개도 재지 못했습니다" % len(expect))
 
 
 def check_pdf(g, path):

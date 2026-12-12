@@ -185,7 +185,9 @@ cp plugins/gonggam-material-studio/assets/filename_check.py \
 
 # ② 이 폴더만 잘라 ③ 배포 저장소로
 git subtree split --prefix=plugins/gonggam-exam-report -b dist/exam-report -f
-git push https://github.com/interpol97/gonggam-exam-report.git dist/exam-report:main -f
+# ver2(2.0.0~)는 **새 저장소**로 민다 (2026-12-12 원장님 결정)
+git push https://github.com/interpol97/gonggam-exam-report-v2.git dist/exam-report:main -f
+# ver1 저장소(interpol97/gonggam-exam-report)는 0.3.0 에서 멈춰 둔다. 여기로 밀지 않는다
 ```
 
 **①을 건너뛰지 않는다.** `outname.py` 는 옆에 자료제작소가 있으면 그 정본을 쓰고,

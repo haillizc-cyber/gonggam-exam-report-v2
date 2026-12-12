@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import render_report as R          # noqa: E402
+import charts                      # noqa: E402
 
 # 미리보기는 동봉 폰트를 서브셋하지 않는다 — 그 과정이 가장 오래 걸리고,
 # 폰트에 없는 글자 하나로 막히면 «모양을 보는» 일 자체가 안 된다.
@@ -60,12 +61,18 @@ def build(report_path, summary=False, theme=None, fill=False):
         except KeyError:
             return m.group(0)
 
+    try:
+        picked = charts.choices(data)
+    except charts.ChartError as e:
+        raise SystemExit(str(e))
     tpl = io.open(R.template_path(summary), encoding="utf-8").read()
     html = R.apply_internal(tpl, False)
+    html = R.apply_picks(html, picked)
     html, _ = R.apply_sections(html, sections)
     html = R.apply_repeats(html, data, strip_internal=True)
     html = R.ROW_RE.sub(sub, html)
-    html = html.replace("{{THEME_CSS}}", R.theme_css(brand.get("theme") or "clean"))
+    html = R.CHART_RE.sub(lambda m: charts.draw(m.group(1), picked[m.group(1)], data, m.group(2)), html)
+    html = html.replace("{{THEME_CSS}}", charts.CSS + R.theme_css(brand.get("theme") or "clean"))
     html = html.replace("{{COVER_LOGO_BLOCK}}", R.logo_block(brand))
     html = R.number_sections(html)
     html = html.replace("{{FONT_CSS}}", PREVIEW_FONT)

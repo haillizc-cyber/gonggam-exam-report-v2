@@ -1,5 +1,17 @@
 # 공감에듀 기출 분석 리포트 (gonggam-exam-report)
 
+> **ver2 (2026-12)** — 그림을 **보고 고른다.** 분석이 끝나면 이 시험의 숫자로 그린 견본판 한 장이 나오고,
+> 거기서 자리 다섯(난이도 · 유형 · 유형×난이도 · 출처 · 학습 계획)의 그림 꼴과 색 여섯 벌 중 하나를 고르면
+> 그대로 조판된다. 누적 막대 · 도넛 · 히트맵 · 점 그림 · 트리맵 · 타임라인 · 스텝 카드가 새로 들어왔다.
+> 다섯을 전부 ver1 꼴로 고르면 예전 지면이 그대로 나온다.
+>
+> ```bash
+> python skills/gonggam-exam-report/scripts/pick_sheet.py report.json pick/    # 견본판.png
+> ```
+>
+> ver1 은 [gonggam-exam-report](https://github.com/interpol97/gonggam-exam-report) 에 그대로 있다.
+> **둘을 같이 켜지 않는다** — 스킬 이름이 같아 겹친다. ver1 을 끄고 이것을 켠다.
+
 학교 기출 시험지를 받아 **여섯 개 파일**을 낸다. 리포트 한 장으로 끝내지 않는다.
 
 ```

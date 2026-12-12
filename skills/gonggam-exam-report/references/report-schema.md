@@ -69,6 +69,26 @@ issues · grade-cut · study-plan · parent-note · summary
 | `logo_path` | 없으면 `null` → 학원명 텍스트로 대체 |
 | `logo_bg` | `light` = 흰 박스로 감싼다 · `dark` = 그대로 |
 
+## design — 그림 고르기 (ver2)
+
+```json
+{"charts": {"difficulty": "stack", "types": "donut", "cross": "heatmap", "source": "stack", "plan": "timeline"}}
+```
+
+`exam.json` 에 적으면 빌더가 그대로 옮긴다. **없어도 된다** — 없으면 위 값(기본)으로 간다.
+자리와 꼴의 정본은 `scripts/charts.py` `SLOTS`. 모르는 자리·꼴은 렌더러가 막는다.
+
+| 자리 | 꼴 | 무엇으로 그리나 |
+|---|---|---|
+| `difficulty` | `boxes` `stack` `columns` | `items[].difficulty` · `points` |
+| `types` | `bars` `donut` | `items[].type` · `points` (도넛은 상위 넷 + 「그 밖」) |
+| `cross` | `none` `heatmap` `dots` | `items[].type` × `difficulty` 문항 수 |
+| `source` | `bars` `stack` `treemap` | `chapters[]` |
+| `plan` | `table` `timeline` `steps` | `study_plan[]` |
+
+그림의 **숫자는 전부 `items` 에서 다시 센다.** 따로 적어 넣는 칸이 없으니 표와 그림이 갈라질 수 없다.
+그림에는 `data-chart="자리:꼴" data-n="센 수"` 가 찍히고 게이트가 그 수를 `report.json` 과 맞댄다.
+
 ## meta
 
 ```json
@@ -291,6 +311,8 @@ MD 쪽 표기는 `md-contract.md` § 3-2 가 정본이다.
 | `<!-- SECTION:key -->…<!-- /SECTION:key -->` | `sections` 에 없으면 제거 |
 | `<!-- REPEAT:path -->…<!-- /REPEAT:path -->` | 목록 되풀이. 중첩 가능 (`killer` 안의 `steps_flow`) |
 | `{{a.b}}` | 치환. **못 채우면 렌더 실패** |
+| `<!-- PICK:자리=꼴,꼴 -->…<!-- /PICK:자리 -->` | 고른 꼴이 목록에 있을 때만 남긴다 (ver2) |
+| `{{CHART.자리.l}}` · `.s` · `.x` | 고른 꼴의 그림. `l` 상세본 전폭 · `s` 요약본 넓은 칸 · `x` 요약본 좁은 칸 |
 | `{{#SEC}}` | 섹션 번호 자동 |
 | `{{PAGE_NUM}}` `{{TOTAL_PAGES}}` | 쪽번호 자동 |
 | `{{@n}}` `{{@index}}` | REPEAT 안에서 1부터 / 0부터 |

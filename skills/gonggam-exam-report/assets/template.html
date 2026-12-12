@@ -484,6 +484,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
        자리표시자를 넣는다) types 의 **모든 줄**에 em 을 ""/"em" 으로 준다.
        한 줄이라도 빠지면 렌더가 막힌다.
        막대 아래 한 문장 해석은 이 REPEAT 가 닫힌 뒤 <p class="bar-note"> 한 줄이다. -->
+  <!-- PICK:types=bars -->
   <!-- REPEAT:types -->
   <div class="bar-row {{em}}">
     <div class="bar-label">{{name}}</div>
@@ -491,6 +492,10 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="bar-value">{{count}}문항 · {{points}}점</div>
   </div>
   <!-- /REPEAT:types -->
+  <!-- /PICK:types -->
+  <!-- PICK:types=donut -->
+  <div class="chart-wrap">{{CHART.types.l}}</div>
+  <!-- /PICK:types -->
   <p class="bar-note">{{types_note}}</p>
 </div>
 <!-- /SECTION:type-chart -->
@@ -502,6 +507,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="page-mark">{{PAGE_NUM}} / {{TOTAL_PAGES}} 페이지</div>
   </div>
   <p class="section-desc">{{chapter_desc}}</p>
+  <!-- PICK:source=bars -->
   <!-- REPEAT:chapters -->
   <div class="bar-row {{em}}">
     <div class="bar-label">{{name}}</div>
@@ -509,6 +515,10 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="bar-value">{{count}}문항 · {{points}}점</div>
   </div>
   <!-- /REPEAT:chapters -->
+  <!-- /PICK:source -->
+  <!-- PICK:source=stack,treemap -->
+  <div class="chart-wrap">{{CHART.source.l}}</div>
+  <!-- /PICK:source -->
   <p class="bar-note">{{chapters_note}}</p>
 </div>
 <!-- /SECTION:chapter-ratio -->
@@ -523,11 +533,21 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
   <!-- 라벨 자리에 문항표와 **같은 배지**를 세운다. 그래야 이 다섯 칸이
        「표에서 본 그 색이 무슨 뜻인가」를 말해 주는 범례가 된다(§11 — 색을 쓰면 범례).
        label 은 렌더러가 상·중상·중·중하·하 다섯으로 고정해 넘긴다. -->
+  <!-- PICK:difficulty=boxes -->
   <div class="diff-grid">
     <!-- REPEAT:difficulty.bins -->
     <div class="diff-box"><div class="n">{{count}}</div><div class="l"><span class="badge d-{{label}}">{{label}}</span></div></div>
     <!-- /REPEAT:difficulty.bins -->
   </div>
+  <!-- /PICK:difficulty -->
+  <!-- PICK:difficulty=stack,columns -->
+  <div class="chart-wrap">{{CHART.difficulty.l}}</div>
+  <!-- /PICK:difficulty -->
+  <!-- PICK:cross=heatmap,dots -->
+  <div class="sub-title">유형 × 난이도</div>
+  <div class="chart-wrap">{{CHART.cross.l}}</div>
+  <p class="chart-cap">칸의 숫자 = 문항 수 · 위쪽 유형일수록 어려운 문항이 많습니다</p>
+  <!-- /PICK:cross -->
   <div class="sub-title">변별 문항</div>
   <div class="callout">{{difficulty.discriminator}}</div>
 </div>
@@ -656,6 +676,7 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <div class="page-mark">{{PAGE_NUM}} / {{TOTAL_PAGES}} 페이지</div>
   </div>
   <p class="section-desc">{{study_plan_desc}}</p>
+  <!-- PICK:plan=table -->
   <table>
     <thead>
     <tr><th>기간</th><th>집중할 것</th><th>할 일</th></tr>
@@ -666,6 +687,10 @@ figcaption{font-size:11.5px;color:var(--muted);margin-top:5px}
     <!-- /REPEAT:study_plan -->
     </tbody>
   </table>
+  <!-- /PICK:plan -->
+  <!-- PICK:plan=timeline,steps -->
+  {{CHART.plan.l}}
+  <!-- /PICK:plan -->
 </div>
 <!-- /SECTION:study-plan -->
 

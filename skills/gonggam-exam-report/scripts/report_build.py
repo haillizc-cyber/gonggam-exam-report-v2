@@ -151,7 +151,9 @@ PASSTHROUGH = ["brand", "cover", "overview", "chapter_desc", "study_plan_desc",
                # 이 칸을 찾는다. 여기 없으면 confidence:"low" 가 하나라도 있는 회차는
                # exam.json 에 확인 기록을 아무리 적어도 영영 통과하지 못한다 —
                # 게이트가 요구하는 칸을 빌더가 만들지 않던 자리다(2026-09-30 명지고1).
-               "low_confidence_reviewed"]
+               "low_confidence_reviewed",
+               # v2 — 그림 고르기. 렌더러(charts.choices)가 report.json 에서 읽는다.
+               "design"]
 
 ITEM_FIELDS = ("no", "type", "points", "difficulty", "source", "answer", "basis", "confidence")
 ITEM_OPTIONAL = ("answer_source", "note")
@@ -1446,6 +1448,11 @@ def build(exam_path, md_dir, out_path, summary=False, excerpt_lines=None):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     argv = sys.argv[1:]
     summary = "--summary" in argv
     excerpt = None

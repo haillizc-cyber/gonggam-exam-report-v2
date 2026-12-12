@@ -627,6 +627,15 @@ def theme_css(name):
 
 # ---------------------------------------------------------------- 본체
 LEFT_RE = re.compile(r"\{\{[^}]{0,80}\}\}")
+# 그림 고르기 — 판형이 자리마다 꼴 여럿을 들고 있고, 고른 꼴의 덩어리만 남긴다 (charts.py)
+PICK_RE = re.compile(r"<!--\s*PICK:([a-z]+)=([a-z,]+)\s*-->(.*?)<!--\s*/PICK:\1\s*-->", re.S)
+CHART_RE = re.compile(r"\{\{CHART\.([a-z]+)\.([slx])\}\}")
+
+
+def apply_picks(html, picked):
+    def keep(m):
+        return m.group(3) if picked.get(m.group(1)) in m.group(2).split(",") else ""
+    return PICK_RE.sub(keep, html)
 
 
 def derive(data):
@@ -734,6 +743,17 @@ def render(data, out_dir, internal=False, summary=False, src=None):
         raise RenderError("report.json 에 sections 가 없습니다.")
 
     tpl = io.open(template_path(summary), encoding="utf-8").read()
+    import charts
+    try:
+        picked = charts.choices(data)
+    except charts.ChartError as e:
+        raise RenderError(str(e))
+
+    def draw_chart(m):
+        try:
+            return charts.draw(m.group(1), picked[m.group(1)], data, m.group(2))
+        except charts.ChartError as e:
+            raise RenderError(str(e))
 
     # 단순 치환 — 남은 {{a.b}} 를 데이터에서 찾는다
     def sub(m):
@@ -755,10 +775,12 @@ def render(data, out_dir, internal=False, summary=False, src=None):
         on = list(sections) + [b["section"] for b in selected
                                if b.get("section") and b["section"] not in sections]
         html = apply_internal(tpl, internal)
+        html = apply_picks(html, picked)
         html, kept = apply_sections(html, on)
         html = apply_repeats(html, data, strip_internal=not internal)
         html = ROW_RE.sub(sub, html)
-        html = html.replace("{{THEME_CSS}}", theme_css(brand.get("theme") or "clean"))
+        html = CHART_RE.sub(draw_chart, html)
+        html = html.replace("{{THEME_CSS}}", charts.CSS + theme_css(brand.get("theme") or "clean"))
         html = html.replace("{{COVER_LOGO_BLOCK}}", logo_block(brand))
         html = number_sections(html)
         skeleton, anchors = stage_page_marks(html)
@@ -949,6 +971,11 @@ def list_themes():
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags = [a for a in sys.argv[1:] if a.startswith("--")]
     theme = next((f.split("=", 1)[1] for f in flags if f.startswith("--theme=")), None)

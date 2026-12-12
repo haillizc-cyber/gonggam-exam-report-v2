@@ -7,6 +7,7 @@
     python gates/checks.py summary        요약본이 A4 한 장인가 → "summary one page ok"
     python gates/checks.py regress        옛 결함 셋이 되살아났나 → "regress ok"
     python gates/checks.py fields         빌더가 채우는 칸이 규격대로인가 → "fields ok"
+    python gates/checks.py picks          그림 고르기가 말한 대로 도는가 (ver2) → "picks ok"
 
 전부 **못 재면 통과하지 않는다.** 잴 대상이 없으면 그것 자체가 실패다 —
 0개를 재고 통과하는 것이 가장 나쁜 검사다.
@@ -293,6 +294,81 @@ def fields():
     return 0
 
 
+# ──────────────────────────────────────────────────────── picks (ver2)
+def picks():
+    """그림 고르기가 말한 대로 도는가 — 기본 꼴 · 전부 ver1 꼴 · 다른 꼴, 테마마다.
+
+    굽지 않는다(preview). 쪽수는 원장의 렌더·게이트 줄이 따로 잰다."""
+    sys.path.insert(0, os.path.join(SKILL, "scripts"))
+    import charts
+    import preview
+
+    tmp = tempfile.mkdtemp(prefix="exam_picks_")
+    try:
+        built = {}
+        for kind, flag in (("det", "--detail"), ("sum", "--summary")):
+            dst = os.path.join(tmp, kind + ".json")
+            code, out = run(["scripts/report_build.py", os.path.join(EX, "exam.json"), EX, dst, flag])
+            if code != 0:
+                return fail("report.json 을 못 지었다 (%s)\n%s" % (kind, out[-600:]))
+            built[kind] = dst
+
+        def variant(kind, design):
+            d = json.load(io.open(built[kind], encoding="utf-8"))
+            if design is not None:
+                d["design"] = {"charts": design}
+            path = os.path.join(tmp, "v.json")
+            json.dump(d, io.open(path, "w", encoding="utf-8"), ensure_ascii=False)
+            return path
+
+        def marks(path, summary, theme):
+            return sorted(set(re.findall(r'data-chart="([a-z]+:[a-z]+)"',
+                                         preview.build(path, summary=summary, theme=theme))))
+
+        themes = sorted(f[:-4] for f in os.listdir(os.path.join(SKILL, "assets", "themes")) if f.endswith(".css"))
+        if not themes:
+            return fail("테마가 하나도 없다")
+        want = sorted("%s:%s" % kv for kv in charts.DEFAULTS.items())
+        n = 0
+        for theme in themes:
+            got = marks(variant("det", None), False, theme)
+            if got != want:
+                return fail("테마 %s · 기본 꼴 — 종이의 그림 %s ≠ 기본 %s" % (theme, got, want))
+            n += 1
+        got = marks(variant("sum", None), True, None)
+        if got != ["difficulty:stack", "types:donut"]:
+            return fail("요약본 기본 꼴 — %s" % got)
+        n += 1
+        for kind, summary in (("det", False), ("sum", True)):
+            got = marks(variant(kind, charts.LEGACY), summary, None)
+            if got:
+                return fail("전부 ver1 꼴인데 그림이 남았다 (%s) — %s" % (kind, got))
+            n += 1
+        legacy = preview.build(variant("sum", charts.LEGACY), summary=True)
+        if 'class="dbox' not in legacy or 'class="bar-row' not in legacy:
+            return fail("전부 ver1 꼴인데 요약본에 ver1 부품(dbox · bar-row)이 없다")
+        alt = {slot: v[-1] for slot, v in charts.SLOTS.items()}
+        got = marks(variant("det", alt), False, None)
+        if got != sorted("%s:%s" % kv for kv in alt.items()):
+            return fail("맨 끝 꼴 — 종이의 그림 %s" % got)
+        n += 1
+        try:
+            charts.choices({"design": {"charts": {"types": "pie"}}})
+            return fail("모르는 꼴(pie)을 받아 버렸다")
+        except charts.ChartError:
+            n += 1
+        src = io.open(os.path.join(SKILL, "scripts", "charts.py"), encoding="utf-8").read()
+        lits = [c for c in re.findall(r"#[0-9A-Fa-f]{3,8}\b", src) if c.lower() != "#fff"]
+        if lits:
+            return fail("charts.py 에 색 값이 박혀 있다 — %s (테마 변수만 쓴다)" % lits[:5])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if n == 0:
+        return fail("아무것도 재지 못했다")
+    print("picks ok (%d벌 · 테마 %d)" % (n, len(themes)))
+    return 0
+
+
 # ──────────────────────────────────────────────────────── shots (G13 준비)
 def shots(out_dir=".gatework/shots"):
     """수동 검수(G13)용 — 만들어진 PDF 를 장마다 PNG 로 떠 둔다.
@@ -358,5 +434,7 @@ if __name__ == "__main__":
         raise SystemExit(regress())
     if a[0] == "fields":
         raise SystemExit(fields())
+    if a[0] == "picks":
+        raise SystemExit(picks())
     print(__doc__)
     raise SystemExit(1)
