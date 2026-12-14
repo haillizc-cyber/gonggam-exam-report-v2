@@ -668,7 +668,7 @@ def trend_line(data, size):
     rounds = history_rows(data)
     W, H, fs, left = 720, 190, 12, 40
     n = len(rounds)
-    step = (W - left - 60) / float(n - 1)
+    step = (W - left - 110) / float(n - 1)   # 맨 오른쪽 이름(이번 회차, 굵게)이 오른쪽 끝에서 잘리지 않게
     base, room = H - fs * 2 - 12, H - fs * 2 - 12 - 34
     o = ""
     for k in (0, 50, 100):
