@@ -428,6 +428,9 @@ ITALIC_RE = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", re.S)
 LEAD_RE = re.compile(r"^\s*(?:>+\s*|[-*+]\s+|\d+[.)]\s+)")
 
 
+HTML_MARK_RE = re.compile(r"</?(?:u|b|i|em|strong)>", re.I)
+
+
 def plain(s):
     """MD 표시를 벗긴 **종이에 찍을 글자**. 산문은 전부 이 문을 지난다.
 
@@ -442,6 +445,7 @@ def plain(s):
     s = IMG_RE.sub("", s)
     s = LINK_RE.sub(r"\1", s)               # 링크는 글자만 남긴다
     s = s.replace("`", "")                   # 원문 인용 백틱
+    s = HTML_MARK_RE.sub("", s)              # 원문 밑줄 <u>…</u> 등 — 글자로 찍히지 않게 표시만 뗀다
     for rx in (BOLD_RE, UNDER_RE, STRIKE_RE, ITALIC_RE):
         s = rx.sub(r"\1", s)
     s = LEAD_RE.sub("", s)                   # 줄머리 인용·글머리표
